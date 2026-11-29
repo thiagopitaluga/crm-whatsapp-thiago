@@ -85,14 +85,7 @@ export function ContactOverview({
     [error, setError] = useState(false),
     [busy, setBusy] = useState(false);
   const [aiOpen, setAiOpen] = useState(false),
-    [draft, setDraft] = useState(''),
-    [meetingOpen, setMeetingOpen] = useState(false);
-  const [meetingTitle, setMeetingTitle] = useState(
-      'Reunião com ' + (contact.name || contact.phone)
-    ),
-    [meetingDate, setMeetingDate] = useState(''),
-    [duration, setDuration] = useState(30),
-    [location, setLocation] = useState('');
+    [draft, setDraft] = useState('');
   useEffect(() => {
     if (!accountId) return;
     let cancelled = false;
@@ -663,14 +656,7 @@ export function ContactOverview({
             ✦ Iniciar conversa com IA
           </Button>
         )}
-        <Button
-          className="w-full"
-          size="sm"
-          disabled={!canSendMessages || busy}
-          onClick={() => setMeetingOpen(true)}
-        >
-          Agendar reunião
-        </Button>
+
         <Button className="w-full" size="sm" variant="outline" disabled={!canSendMessages || busy} onClick={() => setGoogleMeetingOpen(true)}>
           Agendar no Google / Meet
         </Button>
@@ -776,93 +762,7 @@ export function ContactOverview({
           </Button>
         </DialogContent>
       </Dialog>
-      <Dialog open={meetingOpen} onOpenChange={setMeetingOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Agendar reunião</DialogTitle>
-          </DialogHeader>
-          <p className="text-muted-foreground text-sm">
-            Registre a reunião no CRM. Informe o local ou um link de chamada
-            existente.
-          </p>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(async () => {
-                const start = new Date(meetingDate);
-                if (
-                  !meetingDate ||
-                  Number.isNaN(start.getTime()) ||
-                  !Number.isFinite(duration) ||
-                  duration < 5 ||
-                  duration > 480
-                )
-                  throw Error('Informe data e duração válidas.');
-                const r = await createClient()
-                  .from('contact_meetings')
-                  .insert({
-                    account_id: accountId,
-                    contact_id: contact.id,
-                    user_id: user?.id,
-                    title: meetingTitle.trim(),
-                    starts_at: start.toISOString(),
-                    ends_at: new Date(
-                      start.getTime() + duration * 60_000
-                    ).toISOString(),
-                    location: location.trim() || null,
-                  });
-                if (r.error) throw r.error;
-                setMeetingOpen(false);
-                toast.success('Reunião agendada no CRM.');
-              });
-            }}
-          >
-            <label className="block text-sm">
-              Título
-              <input
-                required
-                maxLength={200}
-                className={control}
-                value={meetingTitle}
-                onChange={(e) => setMeetingTitle(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              Data e horário
-              <input
-                required
-                type="datetime-local"
-                className={control}
-                value={meetingDate}
-                onChange={(e) => setMeetingDate(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              Duração (minutos)
-              <input
-                type="number"
-                min={5}
-                max={480}
-                className={control}
-                value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
-              />
-            </label>
-            <label className="block text-sm">
-              Local ou link
-              <input
-                className={control}
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              />
-            </label>
-            <Button disabled={busy || !meetingTitle.trim()}>
-              Agendar reunião
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }
