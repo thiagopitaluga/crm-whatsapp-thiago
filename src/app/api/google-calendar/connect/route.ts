@@ -19,16 +19,19 @@ export async function GET(request: Request) {
     const ctx = await requireRole("admin");
     const clientId = process.env.GOOGLE_CALENDAR_CLIENT_ID?.trim();
     const clientSecret = process.env.GOOGLE_CALENDAR_CLIENT_SECRET?.trim();
-    const origin = new URL(request.url).origin;
+    const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin;
+    const returnTo = new URL(request.url).searchParams.get('return') === 'connections' ? 'connections' : 'tasks';
+    const returnPath = returnTo === 'connections' ? '/connections?tab=integrations&google_calendar=' : '/tasks?google_calendar=';
 
     if (!clientId || !clientSecret) {
-      return NextResponse.redirect(`${origin}/tasks?google_calendar=not_configured`);
+      return NextResponse.redirect(`${origin}${returnPath}not_configured`);
     }
 
     const payload = Buffer.from(
       JSON.stringify({
         accountId: ctx.accountId,
         userId: ctx.userId,
+        returnTo,
         exp: Date.now() + 10 * 60_000,
       }),
     ).toString("base64url");
@@ -38,9 +41,12 @@ export async function GET(request: Request) {
     authorization.searchParams.set("client_id", clientId);
     authorization.searchParams.set("redirect_uri", `${origin}/api/google-calendar/callback`);
     authorization.searchParams.set("response_type", "code");
-    authorization.searchParams.set("scope", "https://www.googleapis.com/auth/calendar");
+    authorization.searchParams.set("scope", [
+      "https://www.googleapis.com/auth/calendar.events",
+      "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    ].join(" "));
     authorization.searchParams.set("access_type", "offline");
-    authorization.searchParams.set("prompt", "consent");
+    authorization.searchParams.set("prompt", "select_account consent");
     authorization.searchParams.set("state", state);
 
     return NextResponse.redirect(authorization);

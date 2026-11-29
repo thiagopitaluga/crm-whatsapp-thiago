@@ -50,7 +50,7 @@ export default function TasksPage() {
   const t = useTranslations("Tasks.page");
   const searchParams = useSearchParams();
   const supabase = createClient();
-  const { accountId } = useAuth();
+  const { accountId, canEditSettings } = useAuth();
   const canScheduleTasks = useCan("send-messages");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -223,12 +223,12 @@ export default function TasksPage() {
       <p className="mr-auto text-sm font-medium text-foreground">{t('googleCalendarTitle')}</p>
       {calendar?.connected ? <>
         <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">{t('googleConnectedStatus')}</span>
-        {googleCalendars.length > 0 ? <select aria-label="Agenda para sincronização" value={calendar.calendar_id === 'primary' ? (googleCalendars.find((item) => item.primary)?.id ?? 'primary') : calendar.calendar_id} onChange={(event) => void changeGoogleCalendar(event.target.value)} className="h-9 max-w-56 rounded-lg border border-border bg-background px-2 text-sm text-foreground">{googleCalendars.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select> : null}
-        <Button type="button" size="sm" variant="outline" onClick={() => void syncExistingTasks()} disabled={syncingCalendar}>{syncingCalendar ? 'Sincronizando...' : 'Sincronizar tarefas'}</Button>
+        {canEditSettings && googleCalendars.length > 0 ? <select aria-label="Agenda para sincronização" value={calendar.calendar_id === 'primary' ? (googleCalendars.find((item) => item.primary)?.id ?? 'primary') : calendar.calendar_id} onChange={(event) => void changeGoogleCalendar(event.target.value)} className="h-9 max-w-56 rounded-lg border border-border bg-background px-2 text-sm text-foreground">{googleCalendars.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select> : null}
+        {canEditSettings && <Button type="button" size="sm" variant="outline" onClick={() => void syncExistingTasks()} disabled={syncingCalendar}>{syncingCalendar ? 'Sincronizando...' : 'Sincronizar tarefas'}</Button>}
         <Button type="button" size="sm" variant="outline" onClick={() => window.open(calendar.calendar_url ?? 'https://calendar.google.com/', '_blank', 'noopener,noreferrer')}><ExternalLink className="size-3.5" />{t('openGoogleCalendar')}</Button>
       </> : <>
         <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">{t('googleDisconnected')}</span>
-        <Button type="button" size="sm" variant="outline" onClick={connectGoogleCalendar} disabled={calendarLoading}><Link2 className="size-3.5" />{t('connectGoogleCalendar')}</Button>
+        {canEditSettings && <Button type="button" size="sm" variant="outline" onClick={connectGoogleCalendar} disabled={calendarLoading}><Link2 className="size-3.5" />{t('connectGoogleCalendar')}</Button>}
       </>}
     </div>
     <TaskForm open={formOpen} onOpenChange={closeForm} task={editingTask} defaultDueAt={defaultDueAt} onSaved={() => void loadTasks()} />

@@ -3,11 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 import { encrypt } from "@/lib/whatsapp/encryption";
-import { getCurrentAccount } from '@/lib/auth/account';
+import { requireRole } from '@/lib/auth/account';
 
 export const runtime = "nodejs";
 
-type SignedState = { accountId: string; userId: string; exp: number };
+type SignedState = { accountId: string; userId: string; exp: number; returnTo?: 'connections' | 'tasks' };
 
 function verifyState(value: string | null): SignedState | null {
   if (!value) return null;
@@ -38,17 +38,18 @@ function admin() {
 }
 
 export async function GET(request: NextRequest) {
-  const origin = request.nextUrl.origin;
+  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin;
   const state = verifyState(request.nextUrl.searchParams.get("state"));
+  const returnPath = state?.returnTo === 'connections' ? '/connections?tab=integrations&google_calendar=' : '/tasks?google_calendar=';
   const code = request.nextUrl.searchParams.get("code");
   if (!state || !code) {
-    return NextResponse.redirect(`${origin}/tasks?google_calendar=error`);
+    return NextResponse.redirect(`${origin}${returnPath}error`);
   }
 
   try {
-    const ctx = await getCurrentAccount();
+    const ctx = await requireRole('admin');
     if (ctx.accountId !== state.accountId || ctx.userId !== state.userId) {
-      return NextResponse.redirect(`${origin}/tasks?google_calendar=error`);
+      return NextResponse.redirect(`${origin}${returnPath}error`);
     }
     const clientId = process.env.GOOGLE_CALENDAR_CLIENT_ID?.trim();
     const clientSecret = process.env.GOOGLE_CALENDAR_CLIENT_SECRET?.trim();
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
     const db = admin();
     const { data: existing } = await db
       .from("google_calendar_connections")
-      .select("refresh_token_encrypted")
+      .select("refresh_token_encrypted,calendar_id")
       .eq("account_id", state.accountId)
       .maybeSingle();
     if (!tokens.refresh_token && !existing?.refresh_token_encrypted) {
@@ -89,7 +90,7 @@ export async function GET(request: NextRequest) {
       {
         account_id: state.accountId,
         user_id: state.userId,
-        calendar_id: "primary",
+        calendar_id: existing?.calendar_id || "primary",
         access_token_encrypted: encrypt(tokens.access_token),
         refresh_token_encrypted: tokens.refresh_token
           ? encrypt(tokens.refresh_token)
@@ -105,13 +106,9 @@ export async function GET(request: NextRequest) {
     );
     if (error) throw error;
 
-    return NextResponse.redirect(`${origin}/tasks?google_calendar=connected`);
+    return NextResponse.redirect(`${origin}${returnPath}connected`);
   } catch (error) {
     console.error("[google-calendar] OAuth callback failed:", error);
-    await admin()
-      .from("google_calendar_connections")
-      .update({ status: "error", last_error: "OAuth connection failed" })
-      .eq("account_id", state.accountId);
-    return NextResponse.redirect(`${origin}/tasks?google_calendar=error`);
+    return NextResponse.redirect(`${origin}${returnPath}error`);
   }
 }

@@ -11,6 +11,7 @@ import { QrWhatsAppConnector } from '@/components/settings/qr-whatsapp-connector
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { StageIntegrations } from '@/components/pipelines/stage-integrations';
+import { GoogleCalendarIntegration } from '@/components/settings/google-calendar-integration';
 import { InstagramIntegration } from '../instagram/instagram-integration';
 
 type Channel = {
@@ -28,7 +29,7 @@ export default function ConnectionsPage() {
   const [section, setSection] = useState<Section>('whatsapp');
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'pixel' || tab === 'instagram') setSection(tab);
+    if (tab === 'pixel' || tab === 'instagram' || tab === 'integrations') setSection(tab);
   }, []);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [selected, setSelected] = useState('');
@@ -288,6 +289,7 @@ export default function ConnectionsPage() {
       )}
       {section === 'integrations' && (
         <div className="space-y-4">
+          <GoogleCalendarIntegration key={accountId} canEdit={canEditSettings} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Link
               href="/meta-ads"
@@ -296,15 +298,6 @@ export default function ConnectionsPage() {
               <span className="font-semibold">Meta Ads</span>
               <p className="text-muted-foreground mt-1 text-sm">
                 Conecte e acompanhe suas contas de anúncios.
-              </p>
-            </Link>
-            <Link
-              href="/tasks"
-              className="bg-card hover:bg-muted/50 rounded-xl border p-4"
-            >
-              <span className="font-semibold">Google Calendar</span>
-              <p className="text-muted-foreground mt-1 text-sm">
-                Conecte sua agenda pela página de tarefas.
               </p>
             </Link>
           </div>
