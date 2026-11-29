@@ -25,8 +25,14 @@ export async function GET(request: Request) {
         .select('evolution_instance_name,channel_key').eq('id', channelId)
         .eq('account_id', accountId).eq('provider', 'evolution').maybeSingle();
       if (!channel) return NextResponse.json({ error: 'Número não encontrado nesta conta.' }, { status: 404 });
-      const response = await fetchQrConnector(accountId, 'groups', {},
-        { instanceName: channel.evolution_instance_name, channelKey: channel.channel_key });
+      let response: Response;
+      try {
+        response = await fetchQrConnector(accountId, 'groups', { signal: AbortSignal.timeout(25_000) },
+          { instanceName: channel.evolution_instance_name, channelKey: channel.channel_key });
+      } catch (error) {
+        console.error('[groups] channel sync failed:', error);
+        return NextResponse.json({ error: 'O WhatsApp demorou para responder. Tente atualizar a lista de grupos novamente.' }, { status: 503 });
+      }
       if (!response.ok) return unavailable(response.status);
       const payload = await response.json() as { groups?: ConnectorGroup[]; admin_detection_version?: number; member_tools_version?: number };
       const groups = (payload.groups ?? []).filter((row): row is ConnectorGroup & { id: string; subject: string } =>
@@ -70,7 +76,21 @@ export async function GET(request: Request) {
         { headers: { 'cache-control': 'no-store' } }
       );
     }
-    const response = await fetchQrConnector(accountId, 'groups');
+    let response: Response;
+    try {
+      response = await fetchQrConnector(accountId, 'groups', { signal: AbortSignal.timeout(25_000) });
+    } catch (error) {
+      console.error('[groups] sync failed:', error);
+      const { data: cached, error: cacheError } = await supabase
+        .from('whatsapp_groups')
+        .select('group_jid, subject, participant_count, is_admin, announcement, folder, labels, last_message_at')
+        .eq('account_id', accountId).order('subject');
+      if (!cacheError && cached?.length) return NextResponse.json({
+        groups: cached,
+        warning: 'O WhatsApp demorou para responder. Exibindo a última lista sincronizada; tente atualizar novamente.',
+      }, { headers: { 'cache-control': 'no-store' } });
+      return NextResponse.json({ error: 'O WhatsApp demorou para responder. Tente atualizar a lista de grupos novamente.' }, { status: 503 });
+    }
     if (!response.ok) {
       const { data: cached } = await supabase
         .from('whatsapp_groups')
