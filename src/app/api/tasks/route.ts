@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { deleteCalendarTask, syncCalendarTask } from '@/lib/google-calendar/tasks';
+import { pullAccountCalendarChanges } from '@/lib/google-calendar/inbound';
 
 export const runtime = 'nodejs';
+export const maxDuration = 180;
 
 type TaskInput = {
   id?: string;
@@ -47,6 +49,7 @@ async function writeTask(request: Request, updating: boolean) {
     }
     if (!updating && body.contact_id === undefined) values.contact_id = null;
     if (values.contact_id === null) values.deal_id = null;
+    values.google_calendar_sync_status = 'pending';
     if (body.status !== undefined) values.completed_at = body.status === 'completed' ? new Date().toISOString() : null;
     const query = updating
       ? ctx.supabase.from('tasks').update(values).eq('id', body.id!).eq('account_id', ctx.accountId)
@@ -55,6 +58,7 @@ async function writeTask(request: Request, updating: boolean) {
     if (error || !task) return NextResponse.json({ error: 'Não foi possível salvar a tarefa' }, { status: 400 });
     try {
       const calendarSync = await syncCalendarTask(task);
+      after(async () => { try { await pullAccountCalendarChanges(ctx.accountId); } catch { console.error('[google-calendar] Background synchronization deferred'); } });
       return NextResponse.json({ task, calendarSync });
     } catch (syncError) {
       console.error('[tasks] calendar sync failed:', syncError);

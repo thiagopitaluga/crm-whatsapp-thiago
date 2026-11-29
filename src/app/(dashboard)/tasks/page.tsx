@@ -87,6 +87,21 @@ export default function TasksPage() {
     setTasks((data ?? []).map((row) => hydrateTask(row as TaskRow)));
   }, [accountId, supabase, t]);
 
+  useEffect(() => {
+    if (!accountId) return;
+    const refresh = () => { void loadTasks(); };
+    const channel = supabase.channel('task-calendar-updates-' + accountId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: 'account_id=eq.' + accountId }, refresh).subscribe();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); void supabase.removeChannel(channel); };
+  }, [accountId, loadTasks, supabase]);
+  useEffect(() => {
+    if (!calendar?.connected || section === 'tasks') return;
+    const timer = window.setInterval(() => setEventsRevision((value) => value + 1), 30000);
+    return () => clearInterval(timer);
+  }, [calendar?.connected, section]);
+
   const loadOptions = useCallback(async () => {
     if (!accountId) return;
     const [tagsResult, membersResult, pipelinesResult] = await Promise.all([

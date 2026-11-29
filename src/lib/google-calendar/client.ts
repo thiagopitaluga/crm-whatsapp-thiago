@@ -40,6 +40,7 @@ async function refreshAccessToken(connection: CalendarConnection): Promise<strin
       grant_type: 'refresh_token',
     }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(20_000),
   });
   const payload = (await response.json()) as { access_token?: string; expires_in?: number };
   if (!response.ok || !payload.access_token) {
@@ -71,6 +72,7 @@ export async function googleCalendarRequest(
     : await refreshAccessToken(connection);
   const request = (accessToken: string) => fetch(`https://www.googleapis.com/calendar/v3${path}`, {
     ...init,
+    signal: init.signal || AbortSignal.timeout(20_000),
     headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json', ...init.headers },
     cache: 'no-store',
   });

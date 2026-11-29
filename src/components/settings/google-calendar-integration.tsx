@@ -239,7 +239,11 @@ export function GoogleCalendarIntegration({ canEdit }: { canEdit: boolean }) {
                 </p>
               )}
               <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-                Os eventos e as tarefas sincronizadas serão salvos nesta agenda.
+                As tarefas usam esta agenda por padrão. Ao agendar um encontro, você pode escolher outra agenda.
+              </p>
+              <p className="mt-3 flex items-start gap-2 rounded-lg bg-emerald-500/5 p-3 text-xs leading-relaxed text-emerald-600 dark:text-emerald-400">
+                <RefreshCw className="mt-0.5 size-3.5 shrink-0" />
+                Sincronização automática nos dois sentidos. Mudar o horário no Google atualiza a tarefa; excluir o compromisso remove a tarefa vinculada no CRM.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -305,7 +309,7 @@ export function GoogleCalendarIntegration({ canEdit }: { canEdit: boolean }) {
               onClick={() => void syncTasks()}
             >
               <RefreshCw className={busy ? 'size-4 animate-spin' : 'size-4'} />
-              {busy ? 'Sincronizando...' : 'Sincronizar tarefas existentes'}
+              {busy ? 'Sincronizando...' : 'Sincronizar agora'}
             </Button>
             <Button
               type="button"

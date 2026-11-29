@@ -1,11 +1,13 @@
 import crypto from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 import { encrypt } from "@/lib/whatsapp/encryption";
 import { requireRole } from '@/lib/auth/account';
+import { pullAccountCalendarChanges } from '@/lib/google-calendar/inbound';
 
 export const runtime = "nodejs";
+export const maxDuration = 180;
 
 type SignedState = { accountId: string; userId: string; exp: number; returnTo?: 'connections' | 'tasks' };
 
@@ -105,6 +107,7 @@ export async function GET(request: NextRequest) {
       { onConflict: "account_id" },
     );
     if (error) throw error;
+    after(async () => { try { await pullAccountCalendarChanges(state.accountId); } catch { console.error('[google-calendar] Initial sync deferred'); } });
 
     return NextResponse.redirect(`${origin}${returnPath}connected`);
   } catch (error) {

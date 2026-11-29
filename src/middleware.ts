@@ -8,7 +8,9 @@ export async function middleware(request: NextRequest) {
   if (
     request.nextUrl.pathname === '/api/whatsapp/group-broadcasts/cron' ||
     request.nextUrl.pathname === '/api/whatsapp/evolution-campaigns/cron' ||
-    request.nextUrl.pathname === '/api/meta-ads/reports/cron'
+    request.nextUrl.pathname === '/api/meta-ads/reports/cron' ||
+    request.nextUrl.pathname === '/api/google-calendar/cron' ||
+    request.nextUrl.pathname === '/api/google-calendar/webhook'
   ) {
     return NextResponse.next({ request });
   }
