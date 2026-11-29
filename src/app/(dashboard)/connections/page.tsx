@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plug, Plus, RefreshCw } from 'lucide-react';
+import { CalendarDays, Plug, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
@@ -22,14 +22,14 @@ type Channel = {
   connected: boolean;
   provider: string;
 };
-type Section = 'whatsapp' | 'instagram' | 'integrations' | 'pixel' | 'api';
+type Section = 'whatsapp' | 'instagram' | 'google-calendar' | 'integrations' | 'pixel' | 'api';
 
 export default function ConnectionsPage() {
   const { accountId, canEditSettings } = useAuth();
   const [section, setSection] = useState<Section>('whatsapp');
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'pixel' || tab === 'instagram' || tab === 'integrations') setSection(tab);
+    if (tab === 'pixel' || tab === 'instagram' || tab === 'integrations' || tab === 'google-calendar') setSection(tab);
   }, []);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [selected, setSelected] = useState('');
@@ -142,6 +142,7 @@ export default function ConnectionsPage() {
           [
             ['whatsapp', 'WhatsApp'],
             ['instagram', 'Instagram'],
+            ['google-calendar', 'Google Agenda'],
             ['integrations', 'Integrações'],
             ['pixel', 'Pixel do Meta'],
             ['api', 'Chaves de API'],
@@ -153,6 +154,7 @@ export default function ConnectionsPage() {
             variant={section === id ? 'default' : 'outline'}
             onClick={() => setSection(id)}
           >
+            {id === 'google-calendar' && <CalendarDays className="size-4" />}
             {label}
           </Button>
         ))}
@@ -289,7 +291,6 @@ export default function ConnectionsPage() {
       )}
       {section === 'integrations' && (
         <div className="space-y-4">
-          <GoogleCalendarIntegration key={accountId} canEdit={canEditSettings} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Link
               href="/meta-ads"
@@ -305,6 +306,9 @@ export default function ConnectionsPage() {
       )}
       {section === 'instagram' && (
         <InstagramIntegration key={accountId} returnTo="connections" />
+      )}
+      {section === 'google-calendar' && (
+        <GoogleCalendarIntegration key={accountId} canEdit={canEditSettings} />
       )}
       {section === 'pixel' && <StageIntegrations editable={canEditSettings} />}
       {section === 'api' && <ApiKeysSettings />}

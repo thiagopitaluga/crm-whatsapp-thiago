@@ -40,7 +40,7 @@ function admin() {
 export async function GET(request: NextRequest) {
   const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin;
   const state = verifyState(request.nextUrl.searchParams.get("state"));
-  const returnPath = state?.returnTo === 'connections' ? '/connections?tab=integrations&google_calendar=' : '/tasks?google_calendar=';
+  const returnPath = state?.returnTo === 'connections' ? '/connections?tab=google-calendar&google_calendar=' : '/tasks?google_calendar=';
   const code = request.nextUrl.searchParams.get("code");
   if (!state || !code) {
     return NextResponse.redirect(`${origin}${returnPath}error`);

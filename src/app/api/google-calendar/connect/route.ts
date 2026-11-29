@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const clientSecret = process.env.GOOGLE_CALENDAR_CLIENT_SECRET?.trim();
     const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin;
     const returnTo = new URL(request.url).searchParams.get('return') === 'connections' ? 'connections' : 'tasks';
-    const returnPath = returnTo === 'connections' ? '/connections?tab=integrations&google_calendar=' : '/tasks?google_calendar=';
+    const returnPath = returnTo === 'connections' ? '/connections?tab=google-calendar&google_calendar=' : '/tasks?google_calendar=';
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(`${origin}${returnPath}not_configured`);
