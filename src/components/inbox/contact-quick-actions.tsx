@@ -33,7 +33,7 @@ type Action = 'note' | 'assign' | 'tag' | 'won' | 'lost';
 const titles: Record<Action, string> = {
   note: 'Adicionar nota',
   assign: 'Atribuir lead',
-  tag: 'Adicionar tag',
+  tag: 'Adicionar etiqueta',
   won: 'Mover para ganho',
   lost: 'Mover para perdido',
 };
@@ -360,8 +360,8 @@ export function ContactQuickActions({
           <button
             type="button"
             className={shortcut + ' text-muted-foreground hover:text-primary'}
-            title="Adicionar tag"
-            aria-label="Adicionar tag"
+            title="Adicionar etiqueta"
+            aria-label="Adicionar etiqueta"
             disabled={disabled}
             onClick={() => open('tag')}
           >
