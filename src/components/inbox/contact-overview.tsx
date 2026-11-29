@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { ArrowUpRight, CalendarDays, ChevronRight, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -633,9 +634,10 @@ export function ContactOverview({
           </div>
         </dl>
       </section>
-      <section className="space-y-2">
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
         <h4 className={heading}>Conversa</h4>
-        <p className="text-xs">
+        <p className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${conversation?.status === 'open' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : conversation?.status === 'pending' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground'}`}>
           {conversationStatusLabel ||
             (conversation
               ? {
@@ -645,21 +647,27 @@ export function ContactOverview({
                 }[conversation.status]
               : 'Nenhuma conversa')}
         </p>
+        </div>
+        <div className="grid gap-2">
         {channelLabel !== 'Instagram' && (
           <Button
-            className="w-full"
-            size="sm"
+            className="group h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-xl border-primary/20 bg-primary/5 px-3 py-3 text-left hover:border-primary/40 hover:bg-primary/10"
             variant="outline"
             disabled={!conversation || busy || !canSendMessages}
             onClick={() => void startAi()}
           >
-            ✦ Iniciar conversa com IA
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Sparkles className="size-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold leading-snug">Iniciar conversa com IA</span><span className="mt-1 block text-[11px] font-normal leading-snug text-muted-foreground">Preparar uma mensagem para o contato</span></span>
+            <ChevronRight className="size-4 text-primary/60 transition-transform group-hover:translate-x-0.5" />
           </Button>
         )}
 
-        <Button className="w-full" size="sm" variant="outline" disabled={!canSendMessages || busy} onClick={() => setGoogleMeetingOpen(true)}>
-          Agendar no Google / Meet
+        <Button className="group h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-xl border-border bg-card px-3 py-3 text-left hover:border-sky-500/30 hover:bg-sky-500/5" variant="outline" disabled={!canSendMessages || busy} onClick={() => setGoogleMeetingOpen(true)}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400"><CalendarDays className="size-4" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold leading-snug">Agendar no Google / Meet</span><span className="mt-1 block text-[11px] font-normal leading-snug text-muted-foreground">Criar um evento ou videochamada</span></span>
+          <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </Button>
+        </div>
         <CalendarEventForm key={contact.id} open={googleMeetingOpen} onOpenChange={setGoogleMeetingOpen} contactId={contact.id} contactName={contact.name || contact.phone} />
         {meetings.map((m) => (
           <div key={m.id} className="rounded-lg border p-2 text-xs">

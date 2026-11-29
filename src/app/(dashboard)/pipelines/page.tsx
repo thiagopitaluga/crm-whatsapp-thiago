@@ -18,12 +18,14 @@ import { PipelineSettings } from '@/components/pipelines/pipeline-settings';
 import { DealForm } from '@/components/pipelines/deal-form';
 import { LeadChatPanel } from '@/components/pipelines/lead-chat-panel';
 import { TaskForm } from '@/components/tasks/task-form';
+import { CalendarEventForm } from '@/components/tasks/calendar-event-form';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
@@ -53,6 +55,9 @@ import {
 } from 'date-fns';
 import {
   CalendarDays,
+  ListTodo,
+  Video,
+  ChevronRight,
   Filter,
   GitBranch,
   Plus,
@@ -237,6 +242,8 @@ export default function PipelinesPage() {
   const [quickNote, setQuickNote] = useState('');
   const [savingQuickNote, setSavingQuickNote] = useState(false);
   const [taskDeal, setTaskDeal] = useState<Deal | null>(null);
+  const [scheduleChoiceDeal, setScheduleChoiceDeal] = useState<Deal | null>(null);
+  const [googleEventDeal, setGoogleEventDeal] = useState<Deal | null>(null);
   const [newTagDeal, setNewTagDeal] = useState<Deal | null>(null);
   const [newTagName, setNewTagName] = useState('');
   const [creatingTag, setCreatingTag] = useState(false);
@@ -1438,7 +1445,7 @@ export default function PipelinesPage() {
             onValueChange={handleQuickValue}
             onStatusChange={handleQuickStatus}
             onAddNote={(deal) => setQuickNoteDeal(deal)}
-            onScheduleTask={(deal) => setTaskDeal(deal)}
+            onScheduleTask={(deal) => setScheduleChoiceDeal(deal)}
             onAssign={handleQuickAssign}
             tags={tags}
             onToggleTag={handleToggleTag}
@@ -1748,6 +1755,32 @@ export default function PipelinesPage() {
         onSaved={refreshDeals}
       />
 
+      <Dialog open={Boolean(scheduleChoiceDeal)} onOpenChange={(open) => { if (!open) setScheduleChoiceDeal(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>O que deseja agendar?</DialogTitle>
+            <DialogDescription>Escolha o próximo passo para {scheduleChoiceDeal?.contact?.name || scheduleChoiceDeal?.title || 'este contato'}.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <button type="button" className="group flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-primary" onClick={() => { setTaskDeal(scheduleChoiceDeal); setScheduleChoiceDeal(null); }}>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ListTodo className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Tarefa no CRM</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Lembrete ou atividade vinculada a este lead.</span></span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+            <button type="button" className="group flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-sky-500/30 hover:bg-sky-500/5 focus-visible:outline-primary" onClick={() => { setGoogleEventDeal(scheduleChoiceDeal); setScheduleChoiceDeal(null); }}>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400"><Video className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Evento no Google / Meet</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Reunião, visita ou videochamada no Google Agenda.</span></span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <CalendarEventForm
+        open={Boolean(googleEventDeal)}
+        onOpenChange={(open) => { if (!open) setGoogleEventDeal(null); }}
+        contactId={googleEventDeal?.contact_id || undefined}
+        contactName={googleEventDeal?.contact?.name || googleEventDeal?.title}
+      />
       <TaskForm
         open={Boolean(taskDeal)}
         onOpenChange={(open) => {
