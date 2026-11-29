@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import {
+  ArrowRightLeft,
   CalendarPlus,
   Check,
   Loader2,
@@ -27,13 +28,14 @@ import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/lib/supabase/client';
 import { addContactTag } from '@/lib/contacts/tag-api';
 import { CONTACT_UPDATED_EVENT } from '@/lib/contacts/events';
-import type { Contact, Deal, Tag } from '@/types';
+import type { Contact, Deal, PipelineStage, Tag } from '@/types';
 
-type Action = 'note' | 'assign' | 'tag' | 'won' | 'lost';
+type Action = 'note' | 'assign' | 'tag' | 'move' | 'won' | 'lost';
 const titles: Record<Action, string> = {
   note: 'Adicionar nota',
   assign: 'Atribuir lead',
   tag: 'Adicionar etiqueta',
+  move: 'Mover de funil ou etapa',
   won: 'Mover para ganho',
   lost: 'Mover para perdido',
 };
@@ -72,6 +74,12 @@ export function ContactQuickActions({
     [newTagColor, setNewTagColor] = useState(tagColors[0]);
   const [tags, setTags] = useState<Tag[]>([]),
     [deals, setDeals] = useState<Deal[]>([]);
+  const [pipelines, setPipelines] = useState<{ id: string; name: string }[]>(
+      []
+    ),
+    [stages, setStages] = useState<PipelineStage[]>([]),
+    [pipelineId, setPipelineId] = useState(''),
+    [stageId, setStageId] = useState('');
   const [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -79,7 +87,10 @@ export function ContactQuickActions({
     if (!action || !accountId) return;
     let cancelled = false;
     void Promise.all([
-      action === 'assign' || action === 'won' || action === 'lost'
+      action === 'assign' ||
+      action === 'move' ||
+      action === 'won' ||
+      action === 'lost'
         ? createClient()
             .from('deals')
             .select('*')
@@ -94,20 +105,58 @@ export function ContactQuickActions({
             .eq('account_id', accountId)
             .order('name')
         : Promise.resolve({ data: [], error: null }),
-    ]).then(([d, t]) => {
+      action === 'move'
+        ? createClient()
+            .from('pipelines')
+            .select('id,name')
+            .eq('account_id', accountId)
+            .order('name')
+        : Promise.resolve({ data: [], error: null }),
+    ]).then(async ([d, t, p]) => {
       if (cancelled) return;
-      if (d.error || t.error)
+      if (d.error || t.error || p.error)
         setError(
           'Não foi possível carregar as opções. Feche e tente novamente.'
         );
-      setDeals((d.data || []) as Deal[]);
+      const dealRows = (d.data || []) as Deal[];
+      const pipelineRows = (p.data || []) as { id: string; name: string }[];
+      setDeals(dealRows);
       setTags((t.data || []) as Tag[]);
+      setPipelines(pipelineRows);
+      if (action === 'move' && pipelineRows.length) {
+        const stageResult = await createClient()
+          .from('pipeline_stages')
+          .select('id,pipeline_id,name,position')
+          .in(
+            'pipeline_id',
+            pipelineRows.map((row) => row.id)
+          )
+          .order('position');
+        if (cancelled) return;
+        if (stageResult.error)
+          setError(
+            'Não foi possível carregar as etapas. Feche e tente novamente.'
+          );
+        const stageRows = (stageResult.data || []) as PipelineStage[];
+        const activeDeal =
+          dealRows.find((row) => row.id === initialDealId) ||
+          dealRows.find((row) => row.status === 'open') ||
+          dealRows[0];
+        const activePipelineId = activeDeal?.pipeline_id || pipelineRows[0].id;
+        setStages(stageRows);
+        setPipelineId(activePipelineId);
+        setStageId(
+          stageRows.find((row) => row.id === activeDeal?.stage_id)?.id ||
+            stageRows.find((row) => row.pipeline_id === activePipelineId)?.id ||
+            ''
+        );
+      }
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [action, accountId, contact.id]);
+  }, [action, accountId, contact.id, initialDealId]);
   function open(next: Action) {
     setText('');
     setSearch('');
@@ -116,6 +165,8 @@ export function ContactQuickActions({
     setNewTagName('');
     setNewTagColor(tagColors[0]);
     setMember(assignedUserId || '');
+    setPipelineId('');
+    setStageId('');
     setError('');
     setLoading(true);
     setAction(next);
@@ -229,6 +280,30 @@ export function ContactQuickActions({
           throw new Error(
             'Lead atribuído. Não foi possível atualizar o responsável da conversa; tente novamente.'
           );
+      } else if (action === 'move') {
+        const deal = selectedDeal;
+        if (!deal) throw new Error('Nenhum negócio vinculado a este contato.');
+        if (!pipelines.some((row) => row.id === pipelineId))
+          throw new Error('Selecione um funil desta conta.');
+        const stage = stages.find(
+          (row) => row.id === stageId && row.pipeline_id === pipelineId
+        );
+        if (!stage) throw new Error('Selecione uma etapa deste funil.');
+        const stageName = stage.name.trim().toLocaleLowerCase();
+        const status = ['won', 'ganho', 'ganhou', '수주'].includes(stageName)
+          ? 'won'
+          : ['lost', 'perdido', '실패'].includes(stageName)
+            ? 'lost'
+            : 'open';
+        const result = await db
+          .from('deals')
+          .update({ pipeline_id: pipelineId, stage_id: stageId, status })
+          .eq('account_id', accountId)
+          .eq('contact_id', contact.id)
+          .eq('id', deal.id)
+          .select('id');
+        if (result.error || !result.data?.length)
+          throw new Error('Não foi possível mover o lead.');
       } else {
         const deal = selectedDeal;
         if (!deal) throw new Error('Nenhum negócio vinculado a este contato.');
@@ -305,9 +380,11 @@ export function ContactQuickActions({
             ? 'Tag adicionada.'
             : action === 'assign'
               ? 'Responsável atualizado.'
-              : action === 'won'
-                ? 'Negócio movido para ganho.'
-                : 'Negócio movido para perdido.'
+              : action === 'move'
+                ? 'Lead movido para a etapa selecionada.'
+                : action === 'won'
+                  ? 'Negócio movido para ganho.'
+                  : 'Negócio movido para perdido.'
       );
     } catch (error) {
       setError(
@@ -366,6 +443,16 @@ export function ContactQuickActions({
             onClick={() => open('tag')}
           >
             <TagIcon className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={shortcut + ' text-muted-foreground hover:text-primary'}
+            title="Mover de funil ou etapa"
+            aria-label="Mover de funil ou etapa"
+            disabled={disabled}
+            onClick={() => open('move')}
+          >
+            <ArrowRightLeft className="size-4" />
           </button>
           <button
             type="button"
@@ -480,6 +567,67 @@ export function ContactQuickActions({
                     </span>
                   </label>
                 )}
+                {action === 'move' &&
+                  (selectedDeal ? (
+                    <div className="space-y-4">
+                      <label className="block space-y-2 text-sm font-medium">
+                        <span>Funil de vendas</span>
+                        <select
+                          aria-label="Funil de destino"
+                          value={pipelineId}
+                          onChange={(event) => {
+                            const nextPipelineId = event.target.value;
+                            setPipelineId(nextPipelineId);
+                            setStageId(
+                              stages.find(
+                                (row) => row.pipeline_id === nextPipelineId
+                              )?.id || ''
+                            );
+                          }}
+                          className="bg-background h-11 w-full rounded-lg border px-3"
+                        >
+                          {pipelines.map((row) => (
+                            <option key={row.id} value={row.id}>
+                              {row.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block space-y-2 text-sm font-medium">
+                        <span>Etapa</span>
+                        <select
+                          aria-label="Etapa de destino"
+                          value={stageId}
+                          onChange={(event) => setStageId(event.target.value)}
+                          disabled={
+                            !stages.some(
+                              (row) => row.pipeline_id === pipelineId
+                            )
+                          }
+                          className="bg-background h-11 w-full rounded-lg border px-3"
+                        >
+                          {!stages.some(
+                            (row) => row.pipeline_id === pipelineId
+                          ) && (
+                            <option value="">
+                              Este funil não possui etapas
+                            </option>
+                          )}
+                          {stages
+                            .filter((row) => row.pipeline_id === pipelineId)
+                            .map((row) => (
+                              <option key={row.id} value={row.id}>
+                                {row.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground text-sm">
+                      Nenhum negócio vinculado a este contato.
+                    </p>
+                  ))}
                 {action === 'tag' && (
                   <>
                     <input
@@ -625,6 +773,11 @@ export function ContactQuickActions({
                 !canSendMessages ||
                 (action === 'note' && !text.trim()) ||
                 (action === 'tag' && !tagId) ||
+                (action === 'move' &&
+                  (!selectedDeal ||
+                    !stageId ||
+                    (selectedDeal.pipeline_id === pipelineId &&
+                      selectedDeal.stage_id === stageId))) ||
                 ((action === 'won' || action === 'lost') && !selectedDeal)
               }
               onClick={() => void save()}
