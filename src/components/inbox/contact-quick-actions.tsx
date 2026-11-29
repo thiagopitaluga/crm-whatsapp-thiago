@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRightLeft,
   CalendarPlus,
   Check,
+  Funnel,
   Loader2,
   Plus,
   StickyNote,
@@ -452,7 +452,7 @@ export function ContactQuickActions({
             disabled={disabled}
             onClick={() => open('move')}
           >
-            <ArrowRightLeft className="size-4" />
+            <Funnel className="size-4" />
           </button>
           <button
             type="button"
