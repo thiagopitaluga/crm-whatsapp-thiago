@@ -27,7 +27,7 @@ export type GoogleTaskEvent = {
 type LinkedTask = {
   id: string;
   updated_at: string;
-  google_calendar_event_id: string;
+  google_calendar_event_id: string | null;
   google_calendar_etag: string | null;
   google_calendar_sync_status: string;
 };
@@ -150,11 +150,14 @@ export async function pullCalendarChanges(
         )
         .eq('account_id', accountId)
         .eq('google_calendar_id', calendarId)
-        .not('google_calendar_event_id', 'is', null)
         .range(offset, offset + 999);
       if (taskError) throw taskError;
       for (const task of rows ?? [])
-        tasks.set(task.google_calendar_event_id, task as LinkedTask);
+        tasks.set(
+          task.google_calendar_event_id ||
+            `org${task.id.replaceAll('-', '').toLowerCase()}`,
+          task as LinkedTask
+        );
       if ((rows?.length ?? 0) < 1000) break;
     }
     const deadline = Date.now() + 65_000;
@@ -207,12 +210,17 @@ export async function pullCalendarChanges(
         if (!change) continue;
         const query = change.deleted
           ? db.from('tasks').delete().select('id')
-          : db.from('tasks').update(change.values).select('id');
-        const { data: changed, error: writeError } = await query
+          : db
+              .from('tasks')
+              .update({ ...change.values, google_calendar_event_id: event.id })
+              .select('id');
+        const linkedQuery = task.google_calendar_event_id
+          ? query.eq('google_calendar_event_id', event.id)
+          : query.is('google_calendar_event_id', null);
+        const { data: changed, error: writeError } = await linkedQuery
           .eq('account_id', accountId)
           .eq('id', task.id)
           .eq('google_calendar_id', calendarId)
-          .eq('google_calendar_event_id', event.id)
           .eq('updated_at', task.updated_at)
           .neq('google_calendar_sync_status', 'pending');
         if (writeError) throw writeError;

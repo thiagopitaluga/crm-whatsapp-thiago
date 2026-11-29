@@ -74,6 +74,10 @@ function query(table: string) {
       predicates.push((row) => row[key] != null);
       return builder;
     },
+    is: (key: string, value: unknown) => {
+      predicates.push((row) => row[key] === value);
+      return builder;
+    },
     range: (from: number, to: number) => {
       range = [from, to];
       return builder;
@@ -218,6 +222,24 @@ describe('Google to CRM synchronization', () => {
     ).rejects.toThrow('concurrently');
     expect(tables.tasks[0].title).toBe('Antigo');
     expect(tables.google_calendar_sync_states[0].sync_token).toBe('old-cursor');
+  });
+  it('defers a new export before its event ID is saved and recovers an interrupted acknowledgment', async () => {
+    tables.tasks[0].google_calendar_event_id = null;
+    tables.tasks[0].google_calendar_sync_status = 'pending';
+    const payload = {
+      items: [{ ...event, id: 'orgtaska' }],
+      nextSyncToken: 'new-cursor',
+    };
+    mocks.request.mockImplementation(() => Response.json(payload));
+    await expect(
+      pullCalendarChanges('account-a', 'calendar-a')
+    ).rejects.toThrow('in progress');
+    expect(tables.google_calendar_sync_states[0].sync_token).toBe('old-cursor');
+    tables.tasks[0].google_calendar_sync_status = 'error';
+    expect(await pullCalendarChanges('account-a', 'calendar-a')).toMatchObject({
+      updated: 1,
+    });
+    expect(tables.tasks[0].google_calendar_event_id).toBe('orgtaska');
   });
   it('handles paginated changes and ignores its own outgoing echo', async () => {
     mocks.request
