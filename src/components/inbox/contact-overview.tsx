@@ -14,6 +14,7 @@ import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { formatCurrency } from '@/lib/currency';
 import { ContactAttribution } from './contact-attribution';
 import { meetingCalendarFile } from '@/lib/calendar/meeting-file';
+import { CalendarEventForm } from '@/components/tasks/calendar-event-form';
 import { EditableValue, type ExtendedContact } from './contact-data-panel';
 import { ContactSidebarSections } from './contact-sidebar-sections';
 import type {
@@ -67,6 +68,7 @@ export function ContactOverview({
 }) {
   const { accountId, user, canSendMessages, defaultCurrency } = useAuth();
   const [editingNote, setEditingNote] = useState<string | null>(null);
+  const [googleMeetingOpen, setGoogleMeetingOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [notes, setNotes] = useState<Note[]>([]),
     [allTags, setAllTags] = useState<Tag[]>([]),
@@ -669,6 +671,10 @@ export function ContactOverview({
         >
           Agendar reunião
         </Button>
+        <Button className="w-full" size="sm" variant="outline" disabled={!canSendMessages || busy} onClick={() => setGoogleMeetingOpen(true)}>
+          Agendar no Google / Meet
+        </Button>
+        <CalendarEventForm key={contact.id} open={googleMeetingOpen} onOpenChange={setGoogleMeetingOpen} contactId={contact.id} contactName={contact.name || contact.phone} />
         {meetings.map((m) => (
           <div key={m.id} className="rounded-lg border p-2 text-xs">
             <p className="font-medium">{m.title}</p>

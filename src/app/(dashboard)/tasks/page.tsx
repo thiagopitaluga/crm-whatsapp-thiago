@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { TaskForm } from "@/components/tasks/task-form";
+import { CalendarEventForm } from "@/components/tasks/calendar-event-form";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useCan } from "@/hooks/use-can";
@@ -64,6 +65,8 @@ export default function TasksPage() {
   const [stageFilter, setStageFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [eventOpen, setEventOpen] = useState(false);
+  const [eventsRevision, setEventsRevision] = useState(0);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [defaultDueAt, setDefaultDueAt] = useState<Date | null>(null);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -124,7 +127,7 @@ export default function TasksPage() {
       if (!cancelled) { setGoogleCalendars(calendarsResult.calendars ?? []); setGoogleEvents(eventsResult.events ?? []); }
     }).catch(() => { if (!cancelled) setGoogleEvents([]); });
     return () => { cancelled = true; };
-  }, [calendar?.connected, calendar?.calendar_id, month]);
+  }, [calendar?.connected, calendar?.calendar_id, month, eventsRevision]);
   useEffect(() => {
     const result = searchParams.get("google_calendar");
     if (result === "connected") toast.success(t("googleConnected"));
@@ -195,7 +198,7 @@ export default function TasksPage() {
   const googleEventsByDay = new Map<string, GoogleEvent[]>();
   googleEvents.forEach((event) => { if (event.starts_at) { const key = /^\d{4}-\d{2}-\d{2}$/.test(event.starts_at) ? event.starts_at : dateKey(event.starts_at); googleEventsByDay.set(key, [...(googleEventsByDay.get(key) ?? []), event]); } });
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-semibold text-foreground">{t("title")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("description")}</p></div><GatedButton canAct={canScheduleTasks} gateReason="schedule tasks" onClick={() => openNewTask()}><Plus className="size-4" />{t("newTask")}</GatedButton></div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-semibold text-foreground">{t("title")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("description")}</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!canScheduleTasks} onClick={() => setEventOpen(true)}><CalendarClock className="size-4" />Novo evento / reunião</Button><GatedButton canAct={canScheduleTasks} gateReason="schedule tasks" onClick={() => openNewTask()}><Plus className="size-4" />{t("newTask")}</GatedButton></div></div>
 
     <div className="grid gap-3 sm:grid-cols-3"><SummaryCard icon={CalendarClock} label={t("open")} value={tasks.filter((task) => task.status === "open").length} /><SummaryCard icon={Clock3} label={t("today")} value={todayCount} /><SummaryCard icon={Clock3} label={t("overdue")} value={overdueCount} danger /></div>
 
@@ -231,6 +234,7 @@ export default function TasksPage() {
         {canEditSettings && <Button type="button" size="sm" variant="outline" onClick={connectGoogleCalendar} disabled={calendarLoading}><Link2 className="size-3.5" />{t('connectGoogleCalendar')}</Button>}
       </>}
     </div>
+    <CalendarEventForm open={eventOpen} onOpenChange={setEventOpen} onSaved={() => setEventsRevision((value) => value + 1)} />
     <TaskForm open={formOpen} onOpenChange={closeForm} task={editingTask} defaultDueAt={defaultDueAt} onSaved={() => void loadTasks()} />
   </div>;
 }

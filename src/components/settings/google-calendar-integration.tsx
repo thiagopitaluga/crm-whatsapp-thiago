@@ -5,6 +5,8 @@ import { CalendarDays, ExternalLink, Link2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { CalendarEventForm } from '@/components/tasks/calendar-event-form';
+import { useAuth } from '@/hooks/use-auth';
 
 type Connection = {
   connected: boolean;
@@ -14,6 +16,8 @@ type Connection = {
 type GoogleCalendar = { id: string; name: string; primary: boolean };
 
 export function GoogleCalendarIntegration({ canEdit }: { canEdit: boolean }) {
+  const { canSendMessages } = useAuth();
+  const [eventOpen, setEventOpen] = useState(false);
   const [connection, setConnection] = useState<Connection | null>(null);
   const [calendars, setCalendars] = useState<GoogleCalendar[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,6 +105,7 @@ export function GoogleCalendarIntegration({ canEdit }: { canEdit: boolean }) {
       </span>
     </div>
     <div className="mt-4 flex flex-wrap items-center gap-2">
+      {connection?.connected && canSendMessages && <Button type="button" onClick={() => setEventOpen(true)}><CalendarDays className="size-4" />Novo evento / reunião</Button>}
       {canEdit && connection?.available && <Button type="button" onClick={() => window.location.assign('/api/google-calendar/connect?return=connections')} disabled={busy || loading}>
         <Link2 className="size-4" />{connection.connected ? 'Reconectar Google' : 'Conectar Google Agenda'}
       </Button>}
@@ -118,5 +123,6 @@ export function GoogleCalendarIntegration({ canEdit }: { canEdit: boolean }) {
       <Button type="button" size="icon" variant="ghost" aria-label="Atualizar estado da conexão" disabled={loading} onClick={() => void load()}><RefreshCw className="size-4" /></Button>
     </div>
     {!loading && !connection?.available && <p className="mt-3 text-sm text-amber-600">A conexão depende das credenciais OAuth do Google na plataforma. A configuração está pendente.</p>}
+    <CalendarEventForm open={eventOpen} onOpenChange={setEventOpen} />
   </section>;
 }
