@@ -1069,10 +1069,10 @@ export function MessageThread({
       </div>
 
       {/* Messages Area */}
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <div
           ref={scrollRef}
-          className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4"
+          className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto py-4 pr-16 pl-4 sm:pr-20"
         >
           {loading ? (
             <div className="flex items-center justify-center py-12">

@@ -590,10 +590,10 @@ export function InstagramConversations({
                 <Info className="size-4" />
               </button>
             </header>
-            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+            <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
               <div
                 ref={scroll}
-                className="bg-background min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
+                className="bg-background min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-16 pl-4 sm:pr-20"
               >
                 <div className="mx-auto max-w-4xl space-y-2">
                   {messages.map((m, index) => {

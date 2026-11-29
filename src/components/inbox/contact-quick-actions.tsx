@@ -134,15 +134,13 @@ export function ContactQuickActions({
     try {
       const db = createClient();
       if (action === 'note') {
-        const { error } = await db
-          .from('contact_notes')
-          .insert({
-            account_id: accountId,
-            user_id: user.id,
-            contact_id: contact.id,
-            note_text: text.trim(),
-            note_type: noteType,
-          });
+        const { error } = await db.from('contact_notes').insert({
+          account_id: accountId,
+          user_id: user.id,
+          contact_id: contact.id,
+          note_text: text.trim(),
+          note_type: noteType,
+        });
         if (error) throw error;
       } else if (action === 'tag') await addContactTag(contact.id, tagId);
       else if (action === 'assign') {
@@ -270,78 +268,79 @@ export function ContactQuickActions({
     }
   }
   const shortcut =
-    'flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary outline-none disabled:opacity-35';
+    'bg-card/95 border-border/70 flex size-9 shrink-0 items-center justify-center rounded-full border shadow-md backdrop-blur-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary outline-none disabled:opacity-35 sm:size-10';
   const disabled = !canSendMessages;
   return (
     <>
       <aside
         aria-label="Atalhos do contato"
-        className="bg-card/95 flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-l px-1 py-3 sm:w-14 sm:gap-2"
+        className="pointer-events-none absolute inset-y-2 right-2 z-10 flex w-11 items-center sm:right-3"
       >
-        <button
-          type="button"
-          className={shortcut + ' text-muted-foreground hover:text-primary'}
-          title="Adicionar nota"
-          aria-label="Adicionar nota"
-          disabled={disabled}
-          onClick={() => open('note')}
-        >
-          <StickyNote className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={shortcut + ' text-muted-foreground hover:text-primary'}
-          title="Agendar encontro"
-          aria-label="Agendar encontro"
-          disabled={disabled}
-          onClick={() => setMeetingOpen(true)}
-        >
-          <CalendarPlus className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={shortcut + ' text-muted-foreground hover:text-primary'}
-          title="Atribuir lead"
-          aria-label="Atribuir lead"
-          disabled={disabled}
-          onClick={() => open('assign')}
-        >
-          <UserRoundPlus className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={shortcut + ' text-muted-foreground hover:text-primary'}
-          title="Adicionar tag"
-          aria-label="Adicionar tag"
-          disabled={disabled}
-          onClick={() => open('tag')}
-        >
-          <TagIcon className="size-4" />
-        </button>
-        <span className="my-1 w-6 border-t" />
-        <button
-          type="button"
-          className={
-            shortcut +
-            ' text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400'
-          }
-          title="Mover para ganho"
-          aria-label="Mover para ganho"
-          disabled={disabled}
-          onClick={() => open('won')}
-        >
-          <Trophy className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={shortcut + ' text-red-500 hover:bg-red-500/10'}
-          title="Mover para perdido"
-          aria-label="Mover para perdido"
-          disabled={disabled}
-          onClick={() => open('lost')}
-        >
-          <XCircle className="size-4" />
-        </button>
+        <div className="pointer-events-auto flex max-h-full w-full [scrollbar-width:none] flex-col items-center gap-1.5 overflow-y-auto py-1 sm:gap-2">
+          <button
+            type="button"
+            className={shortcut + ' text-muted-foreground hover:text-primary'}
+            title="Adicionar nota"
+            aria-label="Adicionar nota"
+            disabled={disabled}
+            onClick={() => open('note')}
+          >
+            <StickyNote className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={shortcut + ' text-muted-foreground hover:text-primary'}
+            title="Agendar encontro"
+            aria-label="Agendar encontro"
+            disabled={disabled}
+            onClick={() => setMeetingOpen(true)}
+          >
+            <CalendarPlus className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={shortcut + ' text-muted-foreground hover:text-primary'}
+            title="Atribuir lead"
+            aria-label="Atribuir lead"
+            disabled={disabled}
+            onClick={() => open('assign')}
+          >
+            <UserRoundPlus className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={shortcut + ' text-muted-foreground hover:text-primary'}
+            title="Adicionar tag"
+            aria-label="Adicionar tag"
+            disabled={disabled}
+            onClick={() => open('tag')}
+          >
+            <TagIcon className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={
+              shortcut +
+              ' text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400'
+            }
+            title="Mover para ganho"
+            aria-label="Mover para ganho"
+            disabled={disabled}
+            onClick={() => open('won')}
+          >
+            <Trophy className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={shortcut + ' text-red-500 hover:bg-red-500/10'}
+            title="Mover para perdido"
+            aria-label="Mover para perdido"
+            disabled={disabled}
+            onClick={() => open('lost')}
+          >
+            <XCircle className="size-4" />
+          </button>
+        </div>
       </aside>
       <CalendarEventForm
         open={meetingOpen}
