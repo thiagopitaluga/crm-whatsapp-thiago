@@ -69,10 +69,10 @@ async function readSession(request: NextRequest, ctx: Context, phase: string, co
   const value = request.cookies.get(COOKIE)?.value || '';
   if (!STATE.test(value)) throw new SafeError('A autorização expirou. Conecte novamente.', 401);
   const table = db().from('meta_ads_oauth_sessions');
-  const query = consume ? table.delete() : table.select('*');
+  const query = consume ? table.delete().select('*') : table.select('*');
   const scoped = query.eq('state_hash', hash(value)).eq('account_id', ctx.accountId)
     .eq('user_id', ctx.userId).eq('phase', phase).gt('expires_at', new Date().toISOString());
-  const { data, error } = await (consume ? scoped.select('*') : scoped).maybeSingle();
+  const { data, error } = await scoped.maybeSingle();
   if (error) throw error;
   if (!data) throw new SafeError('A autorização expirou. Conecte novamente.', 401);
   return data;

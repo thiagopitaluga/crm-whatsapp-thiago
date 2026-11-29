@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateEventInput } from './event-input';
 
-const mocks = vi.hoisted(() => ({ role: vi.fn(), connection: vi.fn(), request: vi.fn() }));
+const mocks = vi.hoisted(() => ({ role: vi.fn(), connection: vi.fn(), request: vi.fn(), calendars: vi.fn() }));
 vi.mock('@/lib/auth/account', () => ({ requireRole: mocks.role, getCurrentAccount: mocks.role, toErrorResponse: () => new Response('{}', { status: 403 }) }));
-vi.mock('@/lib/google-calendar/client', () => ({ getCalendarConnection: mocks.connection, googleCalendarRequest: mocks.request, calendarEventsPath: (id: string) => `/calendars/${id}/events` }));
+vi.mock('@/lib/google-calendar/client', () => ({ getCalendarConnection: mocks.connection, googleCalendarRequest: mocks.request, listWritableCalendars: mocks.calendars, calendarEventsPath: (id: string) => `/calendars/${id}/events` }));
 import { POST } from '@/app/api/google-calendar/events/route';
 
 const valid = { requestId: 'b10503e8-de9e-4602-9bb7-ddf791a3f383', title: 'Apresentação', startsAt: '2026-12-01T12:00:00-03:00', endsAt: '2026-12-01T12:30:00-03:00', timeZone: 'America/Sao_Paulo', createMeet: true };
@@ -14,6 +14,7 @@ describe('Google Calendar event creation', () => {
     vi.resetAllMocks();
     mocks.role.mockResolvedValue({ accountId: 'account-a', supabase: {} });
     mocks.connection.mockResolvedValue({ calendar_id: 'chosen-calendar', status: 'connected' });
+    mocks.calendars.mockResolvedValue([{ id: 'another-calendar', name: 'Reuniões' }]);
   });
   it('preserves the instant supplied by the local timezone and rejects inverted dates', () => {
     expect(validateEventInput(valid).startsAt).toBe('2026-12-01T15:00:00.000Z');
@@ -57,5 +58,17 @@ describe('Google Calendar event creation', () => {
     mocks.connection.mockResolvedValue(null);
     expect((await POST(request(valid))).status).toBe(409);
     expect(mocks.request).not.toHaveBeenCalled();
+  });
+  it('uses the per-event calendar without changing the connection default', async () => {
+    mocks.request.mockResolvedValueOnce(new Response('{}', { status: 404 }));
+    mocks.request.mockResolvedValueOnce(Response.json({ id: 'created' }));
+    expect((await POST(request({ ...valid, calendarId: 'another-calendar' }))).status).toBe(200);
+    expect(mocks.request.mock.calls[1][1]).toContain('/calendars/another-calendar/events?');
+    expect(mocks.request.mock.calls[1][0].calendar_id).toBe('chosen-calendar');
+  });
+  it('rejects a calendar not writable by the connected account before sending data', async () => {
+    expect((await POST(request({ ...valid, calendarId: 'unavailable-calendar' }))).status).toBe(400);
+    expect(mocks.request).not.toHaveBeenCalled();
+    expect(() => validateEventInput({ ...valid, calendarId: '  ' })).toThrow('Agenda');
   });
 });

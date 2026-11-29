@@ -50,7 +50,7 @@ export function CalendarEventForm({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved?: () => void;
+  onSaved?: (calendarId: string) => void;
   contactId?: string;
   contactName?: string;
 }) {
@@ -66,7 +66,13 @@ export function CalendarEventForm({
   const [saved, setSaved] = useState<SavedEvent | null>(null);
   const [error, setError] = useState('');
   const [connected, setConnected] = useState<boolean | null>(null);
-  const [calendarName, setCalendarName] = useState('Agenda da conta');
+  const [calendars, setCalendars] = useState<
+    { id: string; name: string; primary: boolean }[]
+  >([]);
+  const [calendarId, setCalendarId] = useState('');
+  const calendarName =
+    calendars.find((calendar) => calendar.id === calendarId)?.name ||
+    'Agenda da conta';
   const locale = useLocale();
   const fieldId = useId();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -106,7 +112,8 @@ export function CalendarEventForm({
     setSaved(null);
     setError('');
     setConnected(null);
-    setCalendarName('Agenda da conta');
+    setCalendars([]);
+    setCalendarId('');
     let cancelled = false;
     void fetch('/api/google-calendar', { cache: 'no-store' })
       .then(async (response) => {
@@ -120,7 +127,7 @@ export function CalendarEventForm({
           const calendarsResponse = await fetch(
             '/api/google-calendar/calendars',
             { cache: 'no-store' }
-          ).catch(() => null);
+          );
           if (calendarsResponse?.ok) {
             const list = (await calendarsResponse.json()) as {
               calendars?: { id: string; name: string; primary: boolean }[];
@@ -130,8 +137,21 @@ export function CalendarEventForm({
                 ? item.primary
                 : item.id === result.calendar_id
             );
-            if (!cancelled && selected) setCalendarName(selected.name);
-          }
+            if (!cancelled) {
+              setCalendars(list.calendars ?? []);
+              setCalendarId(
+                (
+                  selected ||
+                  list.calendars?.find((item) => item.primary) ||
+                  list.calendars?.[0]
+                )?.id || ''
+              );
+              if (!list.calendars?.length)
+                setError(
+                  'Nenhuma agenda com permissão de edição foi encontrada.'
+                );
+            }
+          } else throw new Error();
         }
       })
       .catch(() => {
@@ -164,6 +184,10 @@ export function CalendarEventForm({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (saving) return;
+    if (!calendarId) {
+      setError('Selecione a agenda para salvar este encontro.');
+      return;
+    }
     const startsAt = new Date(start),
       endsAt = new Date(end);
     if (
@@ -194,6 +218,7 @@ export function CalendarEventForm({
             .map((value) => value.trim())
             .filter(Boolean),
           contactId,
+          calendarId,
         }),
       });
       const result = (await response.json()) as {
@@ -203,7 +228,7 @@ export function CalendarEventForm({
       if (!response.ok || !result.event)
         throw new Error(result.error || 'Não foi possível agendar.');
       setSaved(result.event);
-      onSaved?.();
+      onSaved?.(calendarId);
       toast.success('Evento salvo no Google Agenda.');
     } catch (err) {
       setError(
@@ -603,12 +628,36 @@ export function CalendarEventForm({
                   )}
                 </div>
                 <div className="mt-6 border-t pt-4">
-                  <p className="text-muted-foreground text-xs">
+                  <label
+                    htmlFor={fieldId + '-calendar'}
+                    className="text-muted-foreground text-xs"
+                  >
                     Salvar na agenda
-                  </p>
-                  <p className="mt-2 flex items-center gap-2 text-sm font-medium break-all">
-                    <span className="bg-primary size-2 shrink-0 rounded-full" />
-                    {calendarName}
+                  </label>
+                  <select
+                    id={fieldId + '-calendar'}
+                    value={calendarId}
+                    disabled={saving || !calendars.length}
+                    onChange={(event) => setCalendarId(event.target.value)}
+                    className="bg-background focus:ring-primary mt-2 h-11 w-full min-w-0 rounded-lg border px-3 text-sm outline-none focus:ring-1 disabled:opacity-50"
+                  >
+                    {!calendars.length && (
+                      <option value="">
+                        {connected === null
+                          ? 'Carregando agendas...'
+                          : 'Nenhuma agenda disponível'}
+                      </option>
+                    )}
+                    {calendars.map((calendar) => (
+                      <option key={calendar.id} value={calendar.id}>
+                        {calendar.name}
+                        {calendar.primary ? ' (principal)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                    Escolha onde salvar este encontro. A agenda padrão da conta
+                    será mantida.
                   </p>
                   <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
                     {connected === null ? (
@@ -641,7 +690,7 @@ export function CalendarEventForm({
               <Button
                 type="submit"
                 className="h-10 gap-2 px-5"
-                disabled={saving || connected !== true}
+                disabled={saving || connected !== true || !calendarId}
               >
                 {saving ? (
                   <>

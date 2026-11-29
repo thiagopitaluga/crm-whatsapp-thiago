@@ -449,7 +449,7 @@ export interface Task {
   id: string;
   account_id: string;
   user_id: string;
-  contact_id: string;
+  contact_id: string | null;
   deal_id?: string | null;
   assigned_to?: string | null;
   title: string;

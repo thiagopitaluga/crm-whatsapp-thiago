@@ -85,3 +85,18 @@ export async function googleCalendarRequest(
 export function calendarEventsPath(calendarId: string) {
   return `/calendars/${encodeURIComponent(calendarId)}/events`;
 }
+
+export async function listWritableCalendars(connection: CalendarConnection) {
+  const calendars: { id: string; name: string; primary: boolean }[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({ minAccessRole: 'writer', maxResults: '250' });
+    if (pageToken) params.set('pageToken', pageToken);
+    const response = await googleCalendarRequest(connection, `/users/me/calendarList?${params}`);
+    if (!response.ok) throw new Error(`Google calendar list: ${response.status}`);
+    const payload = await response.json() as { items?: { id: string; summary: string; primary?: boolean }[]; nextPageToken?: string };
+    calendars.push(...(payload.items ?? []).map(({ id, summary, primary }) => ({ id, name: summary, primary: Boolean(primary) })));
+    pageToken = payload.nextPageToken;
+  } while (pageToken);
+  return calendars;
+}

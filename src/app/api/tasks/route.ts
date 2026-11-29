@@ -9,7 +9,7 @@ type TaskInput = {
   id?: string;
   title?: string;
   description?: string | null;
-  contact_id?: string;
+  contact_id?: string | null;
   deal_id?: string | null;
   assigned_to?: string | null;
   due_at?: string;
@@ -25,15 +25,17 @@ async function writeTask(request: Request, updating: boolean) {
     const ctx = await requireRole('agent');
     const body = (await request.json()) as TaskInput;
     if (updating && !body.id) return badRequest('Tarefa não informada');
-    if (!updating && (!body.title?.trim() || !body.contact_id || !body.due_at)) return badRequest('Preencha título, contato e data');
+    if (!updating && (!body.title?.trim() || !body.due_at)) return badRequest('Preencha título e data');
+    if (body.contact_id !== undefined && body.contact_id !== null && (typeof body.contact_id !== 'string' || !body.contact_id)) return badRequest('Contato inválido');
     if (body.due_at && Number.isNaN(new Date(body.due_at).getTime())) return badRequest('Data inválida');
     if (body.contact_id) {
       const { data } = await ctx.supabase.from('contacts').select('id').eq('id', body.contact_id).eq('account_id', ctx.accountId).maybeSingle();
       if (!data) return badRequest('Contato inválido para esta conta');
     }
     if (body.deal_id) {
-      const { data } = await ctx.supabase.from('deals').select('id').eq('id', body.deal_id).eq('account_id', ctx.accountId).maybeSingle();
+      const { data } = await ctx.supabase.from('deals').select('id,contact_id').eq('id', body.deal_id).eq('account_id', ctx.accountId).maybeSingle();
       if (!data) return badRequest('Negócio inválido para esta conta');
+      if (body.contact_id !== undefined && data.contact_id !== body.contact_id) return badRequest('O negócio deve pertencer ao lead selecionado');
     }
     if (body.assigned_to) {
       const { data } = await ctx.supabase.from('profiles').select('id').eq('id', body.assigned_to).eq('account_id', ctx.accountId).maybeSingle();
@@ -43,6 +45,8 @@ async function writeTask(request: Request, updating: boolean) {
     for (const key of ['title', 'description', 'contact_id', 'deal_id', 'assigned_to', 'due_at', 'status'] as const) {
       if (body[key] !== undefined) values[key] = key === 'title' ? body.title?.trim() : body[key];
     }
+    if (!updating && body.contact_id === undefined) values.contact_id = null;
+    if (values.contact_id === null) values.deal_id = null;
     if (body.status !== undefined) values.completed_at = body.status === 'completed' ? new Date().toISOString() : null;
     const query = updating
       ? ctx.supabase.from('tasks').update(values).eq('id', body.id!).eq('account_id', ctx.accountId)

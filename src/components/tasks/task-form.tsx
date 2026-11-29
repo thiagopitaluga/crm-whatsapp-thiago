@@ -16,9 +16,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { TaskContactPicker } from './task-contact-picker';
 import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/lib/supabase/client';
-import type { Contact, Deal, Profile, Task } from '@/types';
+import type { Deal, Profile, Task } from '@/types';
 
 interface TaskFormProps {
   open: boolean;
@@ -57,9 +58,6 @@ export function TaskForm({
   const [contactId, setContactId] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
   const [dueAt, setDueAt] = useState('');
-  const [contacts, setContacts] = useState<
-    Pick<Contact, 'id' | 'name' | 'phone'>[]
-  >([]);
   const [members, setMembers] = useState<
     Pick<Profile, 'id' | 'full_name' | 'email'>[]
   >([]);
@@ -84,22 +82,12 @@ export function TaskForm({
     if (!open || !accountId) return;
     let cancelled = false;
     void (async () => {
-      const [contactsResult, membersResult] = await Promise.all([
-        supabase
-          .from('contacts')
-          .select('id, name, phone')
-          .eq('account_id', accountId)
-          .order('name'),
-        supabase
-          .from('profiles')
-          .select('id, full_name, email')
-          .eq('account_id', accountId)
-          .order('full_name'),
-      ]);
+      const membersResult = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .eq('account_id', accountId)
+        .order('full_name');
       if (cancelled) return;
-      setContacts(
-        (contactsResult.data ?? []) as Pick<Contact, 'id' | 'name' | 'phone'>[]
-      );
       setMembers(
         (membersResult.data ?? []) as Pick<
           Profile,
@@ -113,7 +101,7 @@ export function TaskForm({
   }, [accountId, open, supabase]);
 
   async function handleSave() {
-    if (!title.trim() || !contactId || !dueAt || !accountId) {
+    if (!title.trim() || !dueAt || !accountId) {
       toast.error(t('required'));
       return;
     }
@@ -126,8 +114,11 @@ export function TaskForm({
 
     setSaving(true);
     const payload = {
-      contact_id: contactId,
-      deal_id: task?.deal_id ?? defaultDeal?.id ?? null,
+      contact_id: contactId || null,
+      deal_id:
+        contactId && contactId === (task?.contact_id ?? defaultDeal?.contact_id)
+          ? (task?.deal_id ?? defaultDeal?.id ?? null)
+          : null,
       assigned_to: assignedTo || null,
       title: title.trim(),
       description: description.trim() || null,
@@ -154,7 +145,8 @@ export function TaskForm({
     }
 
     const result = (await response.json()) as { calendarSync?: string };
-    if (result.calendarSync === 'error') toast.warning('Tarefa salva, mas não sincronizada com o Google Agenda.');
+    if (result.calendarSync === 'error')
+      toast.warning('Tarefa salva, mas não sincronizada com o Google Agenda.');
     toast.success(task ? t('updated') : t('created'));
     onOpenChange(false);
     onSaved();
@@ -162,7 +154,7 @@ export function TaskForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="flex max-h-[90dvh] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarClock className="text-primary size-5" />
@@ -170,7 +162,7 @@ export function TaskForm({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="min-h-0 space-y-4 overflow-y-auto py-2">
           <div className="grid gap-2">
             <Label htmlFor="task-title">{t('title')}</Label>
             <Input
@@ -182,20 +174,19 @@ export function TaskForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="task-contact">{t('contact')}</Label>
-            <select
+            <Label htmlFor="task-contact">
+              {t('contact')}{' '}
+              <span className="text-muted-foreground font-normal">
+                ({t('optional')})
+              </span>
+            </Label>
+            <TaskContactPicker
               id="task-contact"
               value={contactId}
-              onChange={(event) => setContactId(event.target.value)}
-              className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
-            >
-              <option value="">{t('selectContact')}</option>
-              {contacts.map((contact) => (
-                <option key={contact.id} value={contact.id}>
-                  {contact.name || contact.phone}
-                </option>
-              ))}
-            </select>
+              onChange={setContactId}
+              accountId={accountId}
+              disabled={saving}
+            />
           </div>
 
           <div className="grid gap-2">
@@ -237,7 +228,7 @@ export function TaskForm({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t pt-4">
           <Button
             type="button"
             variant="outline"

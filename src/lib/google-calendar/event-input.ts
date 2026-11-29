@@ -9,6 +9,7 @@ export type CalendarEventInput = {
   createMeet?: boolean;
   attendees?: string[];
   contactId?: string;
+  calendarId?: string;
 };
 
 export function validateEventInput(value: unknown): CalendarEventInput {
@@ -22,9 +23,10 @@ export function validateEventInput(value: unknown): CalendarEventInput {
   if (typeof input.timeZone !== 'string') throw new Error('Informe o fuso horário.');
   try { new Intl.DateTimeFormat('pt-BR', { timeZone: input.timeZone }).format(start); }
   catch { throw new Error('Fuso horário inválido.'); }
-  for (const field of ['description', 'location', 'contactId'] as const) {
+  for (const field of ['description', 'location', 'contactId', 'calendarId'] as const) {
     if (input[field] !== undefined && typeof input[field] !== 'string') throw new Error('Dados do evento inválidos.');
   }
+  if (input.calendarId !== undefined && (!(input.calendarId as string).trim() || (input.calendarId as string).length > 1024)) throw new Error('Agenda inválida.');
   if ((input.description as string | undefined)?.length && (input.description as string).length > 8000) throw new Error('Descrição muito longa.');
   if ((input.location as string | undefined)?.length && (input.location as string).length > 500) throw new Error('Local muito longo.');
   if (input.createMeet !== undefined && typeof input.createMeet !== 'boolean') throw new Error('Tipo de reunião inválido.');
@@ -39,6 +41,7 @@ export function validateEventInput(value: unknown): CalendarEventInput {
     description: (input.description as string | undefined)?.trim(),
     location: (input.location as string | undefined)?.trim(),
     contactId: (input.contactId as string | undefined) || undefined,
+    calendarId: (input.calendarId as string | undefined)?.trim(),
     createMeet: input.createMeet === true,
     attendees: [...new Set((attendees as string[]).map((email) => email.toLowerCase()))],
   };

@@ -772,6 +772,7 @@
   },
   "Tasks": {
     "page": {
+      "generalTask": "Tarefa sem lead",
       "title": "Tarefas",
       "description": "Organize os próximos passos de cada lead.",
       "newTask": "Nova tarefa",
@@ -827,12 +828,20 @@
       "cancel": "Cancelar",
       "save": "Agendar tarefa",
       "saving": "Salvando...",
-      "required": "Tarefa, lead e data são obrigatórios",
+      "required": "Tarefa e data são obrigatórios",
       "invalidDate": "Informe uma data e horário válidos",
       "notSignedIn": "Você não está conectado",
       "saveFailed": "Não foi possível salvar a tarefa",
       "created": "Tarefa agendada",
-      "updated": "Tarefa atualizada"
+      "updated": "Tarefa atualizada",
+      "optional": "opcional",
+      "noContact": "Sem lead vinculado",
+      "searchContact": "Buscar por nome ou telefone",
+      "loadingContacts": "Carregando contatos...",
+      "contactsFailed": "Não foi possível buscar os contatos. Tente novamente.",
+      "noContactsFound": "Nenhum contato encontrado.",
+      "unnamedContact": "Contato sem nome",
+      "refineSearch": "Mostrando 30 contatos. Use a busca para encontrar outros."
     }
   },
   "Broadcasts": {

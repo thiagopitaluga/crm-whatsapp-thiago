@@ -1,17 +1,14 @@
 import { NextResponse } from 'next/server';
 
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account';
-import { calendarAdmin, getCalendarConnection, googleCalendarRequest } from '@/lib/google-calendar/client';
+import { calendarAdmin, getCalendarConnection, listWritableCalendars } from '@/lib/google-calendar/client';
 
 export const runtime = 'nodejs';
 
 async function listCalendars(accountId: string) {
   const connection = await getCalendarConnection(accountId);
   if (!connection || connection.status !== 'connected') return null;
-  const response = await googleCalendarRequest(connection, '/users/me/calendarList?minAccessRole=writer&maxResults=250');
-  if (!response.ok) throw new Error(`Google calendar list: ${response.status}`);
-  const payload = (await response.json()) as { items?: { id: string; summary: string; primary?: boolean }[] };
-  return (payload.items ?? []).map(({ id, summary, primary }) => ({ id, name: summary, primary: Boolean(primary) }));
+  return listWritableCalendars(connection);
 }
 
 export async function GET() {

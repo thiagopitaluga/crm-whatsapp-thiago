@@ -772,6 +772,7 @@
   },
   "Tasks": {
     "page": {
+      "generalTask": "General task",
       "title": "Tasks",
       "description": "Organize the next steps for every lead.",
       "newTask": "New task",
@@ -827,12 +828,20 @@
       "cancel": "Cancel",
       "save": "Schedule task",
       "saving": "Saving...",
-      "required": "Task, lead and date are required",
+      "required": "Task and date are required",
       "invalidDate": "Enter a valid date and time",
       "notSignedIn": "You are not signed in",
       "saveFailed": "Could not save task",
       "created": "Task scheduled",
-      "updated": "Task updated"
+      "updated": "Task updated",
+      "optional": "optional",
+      "noContact": "No linked lead",
+      "searchContact": "Search by name or phone",
+      "loadingContacts": "Loading contacts...",
+      "contactsFailed": "Could not load contacts. Please try again.",
+      "noContactsFound": "No contacts found.",
+      "unnamedContact": "Unnamed contact",
+      "refineSearch": "Showing 30 contacts. Search to find more."
     }
   },
   "Broadcasts": {

@@ -770,6 +770,7 @@
   },
   "Tasks": {
     "page": {
+      "generalTask": "일반 작업",
       "title": "작업",
       "description": "각 리드의 다음 단계를 관리하세요.",
       "newTask": "새 작업",
@@ -825,12 +826,20 @@
       "cancel": "취소",
       "save": "작업 예약",
       "saving": "저장 중...",
-      "required": "작업, 리드 및 날짜가 필요합니다",
+      "required": "작업과 날짜는 필수입니다",
       "invalidDate": "유효한 날짜와 시간을 입력하세요",
       "notSignedIn": "로그인되어 있지 않습니다",
       "saveFailed": "작업을 저장할 수 없습니다",
       "created": "작업이 예약되었습니다",
-      "updated": "작업이 업데이트되었습니다"
+      "updated": "작업이 업데이트되었습니다",
+      "optional": "선택 사항",
+      "noContact": "연결된 리드 없음",
+      "searchContact": "이름 또는 전화번호 검색",
+      "loadingContacts": "연락처 불러오는 중...",
+      "contactsFailed": "연락처를 불러올 수 없습니다. 다시 시도하세요.",
+      "noContactsFound": "연락처가 없습니다.",
+      "unnamedContact": "이름 없는 연락처",
+      "refineSearch": "연락처 30개 표시 중. 검색으로 더 찾아보세요."
     }
   },
   "Broadcasts": {

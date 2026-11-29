@@ -3,7 +3,7 @@ import { calendarAdmin, calendarEventsPath, getCalendarConnection, googleCalenda
 type CalendarTask = {
   id: string;
   account_id: string;
-  contact_id: string;
+  contact_id: string | null;
   title: string;
   description: string | null;
   due_at: string;
@@ -27,7 +27,9 @@ export async function syncCalendarTask(task: CalendarTask): Promise<'synced' | '
   const id = task.google_calendar_event_id || eventId(task.id);
   const start = new Date(task.due_at);
   const end = new Date(start.getTime() + 30 * 60_000);
-  const { data: contact } = await db.from('contacts').select('name,phone').eq('id', task.contact_id).eq('account_id', task.account_id).maybeSingle();
+  const contact = task.contact_id
+    ? (await db.from('contacts').select('name,phone').eq('id', task.contact_id).eq('account_id', task.account_id).maybeSingle()).data
+    : null;
   const details = [task.description, contact?.name ? `Contato: ${contact.name}` : null, contact?.phone ? `Telefone: ${contact.phone}` : null, task.status === 'completed' ? 'Concluída no OrganiZAP' : null].filter(Boolean).join('\n\n');
   const event = {
     id,
