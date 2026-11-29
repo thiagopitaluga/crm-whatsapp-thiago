@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import {
   fetchQrConnector,
   QrConnectorConfigurationError,
@@ -18,8 +19,14 @@ type ConnectorGroup = {
 /** Lists only metadata for groups available to this account's QR session. */
 export async function GET(request: Request) {
   try {
-    const { accountId, supabase } = await requireRole('agent');
-    const channelId = new URL(request.url).searchParams.get('channel_id');
+    const { accountId, userId, supabase } = await requireRole('agent');
+    const params = new URL(request.url).searchParams;
+    const channelId = params.get('channel_id');
+    const forceRefresh = params.get('refresh') === '1';
+    if (forceRefresh) {
+      const limit = checkRateLimit(`group-refresh:${accountId}:${userId}`, { limit: 1, windowMs: 60_000 });
+      if (!limit.success) return rateLimitResponse(limit);
+    }
     if (channelId) {
       const { data: channel } = await supabase.from('whatsapp_channels')
         .select('evolution_instance_name,channel_key').eq('id', channelId)
@@ -53,12 +60,11 @@ export async function GET(request: Request) {
       })), admin_filter_available: payload.admin_detection_version === 2,
         member_tools_available: payload.member_tools_version === 1 }, { headers: { 'cache-control': 'no-store' } });
     }
-    const { data: claimed, error: claimError } = await supabase.rpc(
-      'claim_whatsapp_group_sync',
-      { p_account_id: accountId }
+    const claim = forceRefresh ? { data: true, error: null } : await supabase.rpc(
+      'claim_whatsapp_group_sync', { p_account_id: accountId }
     );
-    if (claimError) throw claimError;
-    if (!claimed) {
+    if (claim.error) throw claim.error;
+    if (!claim.data) {
       const { data: cached, error } = await supabase
         .from('whatsapp_groups')
         .select(

@@ -87,7 +87,7 @@ export default function GroupsPage() {
     if (withDirectory) setRefreshing(true)
     try {
       const [groupResponse, broadcastResponse, centerResponse, channelResponse] = await Promise.all([
-        fetch(`/api/whatsapp/groups${senderChannelId ? `?channel_id=${encodeURIComponent(senderChannelId)}` : ''}`, { cache: 'no-store' }),
+        fetch(`/api/whatsapp/groups?${new URLSearchParams({ ...(senderChannelId ? { channel_id: senderChannelId } : {}), ...(withDirectory ? { refresh: '1' } : {}) })}`, { cache: 'no-store' }),
         fetch('/api/whatsapp/group-broadcasts', { cache: 'no-store' }),
         fetch('/api/whatsapp/group-center', { cache: 'no-store' }),
         fetch('/api/whatsapp/evolution-campaigns/channels', { cache: 'no-store' }),
@@ -98,7 +98,7 @@ export default function GroupsPage() {
       const channelData = await channelResponse.json() as { channels?: Channel[] }
       if (!broadcastResponse.ok) throw new Error(broadcastData.error ?? 'Não foi possível carregar os agendamentos.')
       if (!centerResponse.ok) throw new Error(centerData.error ?? 'Não foi possível carregar as preferências.')
-      setGroups(groupResponse.ok ? groupData.groups ?? [] : [])
+      if (groupResponse.ok) setGroups(groupData.groups ?? [])
       if (channelResponse.ok) setChannels(channelData.channels ?? [])
       setAdminFilterAvailable(groupResponse.ok && groupData.admin_filter_available === true)
       setMemberToolsAvailable(groupResponse.ok && groupData.member_tools_available === true)
@@ -109,6 +109,10 @@ export default function GroupsPage() {
       setAudiences(centerData.audiences ?? []); setTemplates(centerData.templates ?? [])
       if (centerData.settings) setSettings(centerData.settings)
       setError(groupResponse.ok ? groupData.warning ?? null : groupData.error ?? 'Conecte o WhatsApp por QR para atualizar a lista de grupos.')
+      if (withDirectory) {
+        if (groupResponse.ok && !groupData.warning) toast.success('Lista de grupos atualizada pelo WhatsApp.')
+        else toast.info(groupData.warning ?? groupData.error ?? 'Não foi possível atualizar a lista agora.')
+      }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os grupos.')
     } finally {
@@ -312,7 +316,7 @@ export default function GroupsPage() {
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Visualize os grupos do WhatsApp conectado por QR e programe mensagens para os grupos que você selecionar.</p>
         </div>
         <Button variant="outline" onClick={() => void load(true)} disabled={refreshing}>
-          <RefreshCw className={refreshing ? 'animate-spin' : ''} />Atualizar grupos
+          <RefreshCw className={refreshing ? 'animate-spin' : ''} />{refreshing ? 'Consultando WhatsApp...' : 'Atualizar agora'}
         </Button>
       </header>
 
