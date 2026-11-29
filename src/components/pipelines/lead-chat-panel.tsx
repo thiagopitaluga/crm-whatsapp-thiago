@@ -315,6 +315,8 @@ export function LeadChatPanel({
               )}
               {conversation ? (
                 <MessageThread
+                  initialDealId={deal.id}
+                  onQuickContactUpdated={updated}
                   textDeliveryMode="api"
                   onOpenContactMobile={() => setShowInfo(true)}
                   key={conversation.id}

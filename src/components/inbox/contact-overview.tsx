@@ -1,7 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowUpRight, CalendarDays, ChevronRight, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronRight,
+  Sparkles,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -57,6 +62,7 @@ export function ContactOverview({
   onUpdated,
   channelLabel = 'WhatsApp',
   conversationStatusLabel,
+  externalRefresh = 0,
 }: {
   contact: ExtendedContact;
   conversation: Conversation | null;
@@ -66,6 +72,7 @@ export function ContactOverview({
   onUpdated: () => void;
   channelLabel?: string;
   conversationStatusLabel?: string;
+  externalRefresh?: number;
 }) {
   const { accountId, user, canSendMessages, defaultCurrency } = useAuth();
   const [editingNote, setEditingNote] = useState<string | null>(null);
@@ -164,7 +171,7 @@ export function ContactOverview({
     return () => {
       cancelled = true;
     };
-  }, [accountId, contact.id, refresh]);
+  }, [accountId, contact.id, refresh, externalRefresh]);
   async function run(action: () => Promise<void>) {
     setBusy(true);
     try {
@@ -636,39 +643,70 @@ export function ContactOverview({
       </section>
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-        <h4 className={heading}>Conversa</h4>
-        <p className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${conversation?.status === 'open' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : conversation?.status === 'pending' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground'}`}>
-          {conversationStatusLabel ||
-            (conversation
-              ? {
-                  open: '● Aberta',
-                  pending: '● Pendente',
-                  closed: '● Fechada',
-                }[conversation.status]
-              : 'Nenhuma conversa')}
-        </p>
+          <h4 className={heading}>Conversa</h4>
+          <p
+            className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${conversation?.status === 'open' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : conversation?.status === 'pending' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground'}`}
+          >
+            {conversationStatusLabel ||
+              (conversation
+                ? {
+                    open: '● Aberta',
+                    pending: '● Pendente',
+                    closed: '● Fechada',
+                  }[conversation.status]
+                : 'Nenhuma conversa')}
+          </p>
         </div>
         <div className="grid gap-2">
-        {channelLabel !== 'Instagram' && (
-          <Button
-            className="group h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-xl border-primary/20 bg-primary/5 px-3 py-3 text-left hover:border-primary/40 hover:bg-primary/10"
-            variant="outline"
-            disabled={!conversation || busy || !canSendMessages}
-            onClick={() => void startAi()}
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Sparkles className="size-4" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold leading-snug">Iniciar conversa com IA</span><span className="mt-1 block text-[11px] font-normal leading-snug text-muted-foreground">Preparar uma mensagem para o contato</span></span>
-            <ChevronRight className="size-4 text-primary/60 transition-transform group-hover:translate-x-0.5" />
-          </Button>
-        )}
+          {channelLabel !== 'Instagram' && (
+            <Button
+              className="group border-primary/20 bg-primary/5 hover:border-primary/40 hover:bg-primary/10 h-auto min-h-16 w-full justify-start gap-3 rounded-xl px-3 py-3 text-left whitespace-normal"
+              variant="outline"
+              disabled={!conversation || busy || !canSendMessages}
+              onClick={() => void startAi()}
+            >
+              <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
+                <Sparkles className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] leading-snug font-semibold">
+                  Iniciar conversa com IA
+                </span>
+                <span className="text-muted-foreground mt-1 block text-[11px] leading-snug font-normal">
+                  Preparar uma mensagem para o contato
+                </span>
+              </span>
+              <ChevronRight className="text-primary/60 size-4 transition-transform group-hover:translate-x-0.5" />
+            </Button>
+          )}
 
-        <Button className="group h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-xl border-border bg-card px-3 py-3 text-left hover:border-sky-500/30 hover:bg-sky-500/5" variant="outline" disabled={!canSendMessages || busy} onClick={() => setGoogleMeetingOpen(true)}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400"><CalendarDays className="size-4" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold leading-snug">Agendar no Google / Meet</span><span className="mt-1 block text-[11px] font-normal leading-snug text-muted-foreground">Criar um evento ou videochamada</span></span>
-          <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Button>
+          <Button
+            className="group border-border bg-card h-auto min-h-16 w-full justify-start gap-3 rounded-xl px-3 py-3 text-left whitespace-normal hover:border-sky-500/30 hover:bg-sky-500/5"
+            variant="outline"
+            disabled={!canSendMessages || busy}
+            onClick={() => setGoogleMeetingOpen(true)}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+              <CalendarDays className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] leading-snug font-semibold">
+                Agendar no Google / Meet
+              </span>
+              <span className="text-muted-foreground mt-1 block text-[11px] leading-snug font-normal">
+                Criar um evento ou videochamada
+              </span>
+            </span>
+            <ArrowUpRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </Button>
         </div>
-        <CalendarEventForm key={contact.id} open={googleMeetingOpen} onOpenChange={setGoogleMeetingOpen} contactId={contact.id} contactName={contact.name || contact.phone} />
+        <CalendarEventForm
+          key={contact.id}
+          open={googleMeetingOpen}
+          onOpenChange={setGoogleMeetingOpen}
+          contactId={contact.id}
+          contactName={contact.name || contact.phone}
+        />
         {meetings.map((m) => (
           <div key={m.id} className="rounded-lg border p-2 text-xs">
             <p className="font-medium">{m.title}</p>
@@ -770,7 +808,6 @@ export function ContactOverview({
           </Button>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

@@ -493,7 +493,7 @@ export function CalendarEventForm({
                     <span className="text-muted-foreground mr-1 text-xs">
                       Duração
                     </span>
-                    {[15, 30, 60, 90].map((minutes) => (
+                    {[15, 30, 45, 60, 90].map((minutes) => (
                       <button
                         key={minutes}
                         type="button"

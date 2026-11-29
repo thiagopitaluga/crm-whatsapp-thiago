@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ContactSidebar } from '@/components/inbox/contact-sidebar';
+import { ContactQuickActions } from '@/components/inbox/contact-quick-actions';
 import { MessageBubble } from '@/components/inbox/message-bubble';
 import { QuickReplyPicker } from '@/components/inbox/quick-reply-picker';
 import {
@@ -576,22 +577,6 @@ export function InstagramConversations({
                 <option value="human">Humano · pausada</option>
                 <option value="closed">Encerrada</option>
               </select>
-              <select
-                aria-label="Atribuir conversa"
-                disabled={!canSendMessages}
-                value={active.assigned_agent_id ?? ''}
-                onChange={(e) =>
-                  void change({ assignedAgentId: e.target.value || null })
-                }
-                className="bg-card max-w-36 rounded-lg border p-2 text-xs"
-              >
-                <option value="">Atribuir</option>
-                {members.map((m) => (
-                  <option key={m.user_id} value={m.user_id}>
-                    {m.full_name || 'Atendente'}
-                  </option>
-                ))}
-              </select>
               <button
                 title="Informações do contato"
                 aria-label="Informações do contato"
@@ -605,75 +590,97 @@ export function InstagramConversations({
                 <Info className="size-4" />
               </button>
             </header>
-            <div
-              ref={scroll}
-              className="bg-background min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
-            >
-              <div className="mx-auto max-w-4xl space-y-2">
-                {messages.map((m, index) => {
-                  const attachment = m.metadata?.attachments?.[0];
-                  const converted: InboxMessage = {
-                    id: m.id,
-                    conversation_id: selected,
-                    sender_type:
-                      m.direction === 'outbound' ? 'agent' : 'customer',
-                    content_type: attachment?.image_data?.url
-                      ? 'image'
-                      : attachment?.file_url
-                        ? 'document'
-                        : 'text',
-                    content_text:
-                      m.body.startsWith('[') && attachment ? '' : m.body,
-                    media_url:
-                      attachment?.image_data?.url || attachment?.file_url,
-                    status: 'sent',
-                    created_at: m.created_at,
-                  };
-                  const day = new Date(m.created_at).toLocaleDateString(
-                    'pt-BR'
-                  );
-                  return (
-                    <div key={m.id}>
-                      {(!index ||
-                        day !==
-                          new Date(
-                            messages[index - 1].created_at
-                          ).toLocaleDateString('pt-BR')) && (
-                        <div className="my-4 text-center">
-                          <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-[10px]">
-                            {day}
-                          </span>
-                        </div>
-                      )}
-                      <div
-                        className={cn(
-                          'flex',
-                          m.direction === 'outbound'
-                            ? 'justify-end'
-                            : 'justify-start'
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              <div
+                ref={scroll}
+                className="bg-background min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
+              >
+                <div className="mx-auto max-w-4xl space-y-2">
+                  {messages.map((m, index) => {
+                    const attachment = m.metadata?.attachments?.[0];
+                    const converted: InboxMessage = {
+                      id: m.id,
+                      conversation_id: selected,
+                      sender_type:
+                        m.direction === 'outbound' ? 'agent' : 'customer',
+                      content_type: attachment?.image_data?.url
+                        ? 'image'
+                        : attachment?.file_url
+                          ? 'document'
+                          : 'text',
+                      content_text:
+                        m.body.startsWith('[') && attachment ? '' : m.body,
+                      media_url:
+                        attachment?.image_data?.url || attachment?.file_url,
+                      status: 'sent',
+                      created_at: m.created_at,
+                    };
+                    const day = new Date(m.created_at).toLocaleDateString(
+                      'pt-BR'
+                    );
+                    return (
+                      <div key={m.id}>
+                        {(!index ||
+                          day !==
+                            new Date(
+                              messages[index - 1].created_at
+                            ).toLocaleDateString('pt-BR')) && (
+                          <div className="my-4 text-center">
+                            <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-[10px]">
+                              {day}
+                            </span>
+                          </div>
                         )}
-                      >
-                        <div className="max-w-[85%]">
-                          {attachment?.video_data?.url ? (
-                            <video
-                              controls
-                              src={attachment.video_data.url}
-                              className="max-h-72 rounded-xl"
-                            />
-                          ) : (
-                            <MessageBubble message={converted} />
+                        <div
+                          className={cn(
+                            'flex',
+                            m.direction === 'outbound'
+                              ? 'justify-end'
+                              : 'justify-start'
                           )}
+                        >
+                          <div className="max-w-[85%]">
+                            {attachment?.video_data?.url ? (
+                              <video
+                                controls
+                                src={attachment.video_data.url}
+                                className="max-h-72 rounded-xl"
+                              />
+                            ) : (
+                              <MessageBubble message={converted} />
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-                {!messages.length && (
-                  <p className="text-muted-foreground py-10 text-center text-sm">
-                    Nenhuma mensagem disponível nesta conversa.
-                  </p>
-                )}
+                    );
+                  })}
+                  {!messages.length && (
+                    <p className="text-muted-foreground py-10 text-center text-sm">
+                      Nenhuma mensagem disponível nesta conversa.
+                    </p>
+                  )}
+                </div>
               </div>
+              {contact && (
+                <ContactQuickActions
+                  key={selected}
+                  contact={contact}
+                  assignedUserId={active.assigned_agent_id}
+                  members={members}
+                  initialDealId={active.deal_id}
+                  onAssign={async (userId) => {
+                    try {
+                      await patch(selected, { assignedAgentId: userId });
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                  onUpdated={() => {
+                    void loadMessages(selected);
+                  }}
+                />
+              )}
             </div>
             {error && (
               <p

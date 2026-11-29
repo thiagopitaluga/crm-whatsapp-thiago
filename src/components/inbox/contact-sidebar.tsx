@@ -25,6 +25,7 @@ import type { Contact, Conversation, Deal } from '@/types';
 import { cn } from '@/lib/utils';
 import { ContactAvatar } from '@/components/contacts/contact-avatar';
 import type { ReactNode } from 'react';
+import { CONTACT_UPDATED_EVENT } from '@/lib/contacts/events';
 const tabs = [
   ['overview', 'Informações', Info],
   ['data', 'Dados', SlidersHorizontal],
@@ -62,6 +63,18 @@ export function ContactSidebar({
     [loadError, setLoadError] = useState(false);
   const [current, setCurrent] = useState<ExtendedContact | null>(contact);
   const contactId = contact?.id;
+  useEffect(() => {
+    const refreshContact = (event: Event) => {
+      if (
+        (event as CustomEvent<{ contactId: string }>).detail?.contactId ===
+        contactId
+      )
+        setRefresh((value) => value + 1);
+    };
+    window.addEventListener(CONTACT_UPDATED_EVENT, refreshContact);
+    return () =>
+      window.removeEventListener(CONTACT_UPDATED_EVENT, refreshContact);
+  }, [contactId]);
   useEffect(() => {
     if (!contactId || !accountId) return;
     let cancelled = false;
@@ -187,6 +200,7 @@ export function ContactSidebar({
               <ContactOverview
                 key={current.id}
                 contact={current}
+                externalRefresh={refresh}
                 conversation={conversation}
                 deals={deals}
                 selectedDeal={selected}

@@ -24,7 +24,7 @@ describe('group broadcast input', () => {
       name: 'Aviso', message: 'Olá', scheduledAt: '2026-10-06T20:05:00.000Z',
       groups: [{ group_jid: '123@g.us', group_subject: 'Equipe' }],
       kind: 'text', recurrence: 'none', mediaUrl: null, mediaName: null,
-      pollOptions: [], sendNow: false,
+      pollOptions: [], sendNow: false, senderChannelId: null,
     } })
   })
 
