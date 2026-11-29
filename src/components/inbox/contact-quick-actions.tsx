@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   Check,
   Loader2,
+  Plus,
   StickyNote,
   Tag as TagIcon,
   Trophy,
@@ -36,6 +37,7 @@ const titles: Record<Action, string> = {
   won: 'Mover para ganho',
   lost: 'Mover para perdido',
 };
+const tagColors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
 export function ContactQuickActions({
   contact,
@@ -65,9 +67,11 @@ export function ContactQuickActions({
   const [member, setMember] = useState(''),
     [tagId, setTagId] = useState(''),
     [search, setSearch] = useState('');
+  const [creatingTag, setCreatingTag] = useState(false),
+    [newTagName, setNewTagName] = useState(''),
+    [newTagColor, setNewTagColor] = useState(tagColors[0]);
   const [tags, setTags] = useState<Tag[]>([]),
-    [deals, setDeals] = useState<Deal[]>([]),
-    [dealId, setDealId] = useState('');
+    [deals, setDeals] = useState<Deal[]>([]);
   const [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -75,12 +79,14 @@ export function ContactQuickActions({
     if (!action || !accountId) return;
     let cancelled = false;
     void Promise.all([
-      createClient()
-        .from('deals')
-        .select('*')
-        .eq('account_id', accountId)
-        .eq('contact_id', contact.id)
-        .order('created_at', { ascending: false }),
+      action === 'assign' || action === 'won' || action === 'lost'
+        ? createClient()
+            .from('deals')
+            .select('*')
+            .eq('account_id', accountId)
+            .eq('contact_id', contact.id)
+            .order('created_at', { ascending: false })
+        : Promise.resolve({ data: [], error: null }),
       action === 'tag'
         ? createClient()
             .from('tags')
@@ -94,26 +100,21 @@ export function ContactQuickActions({
         setError(
           'Não foi possível carregar as opções. Feche e tente novamente.'
         );
-      const rows = (d.data || []) as Deal[];
-      setDeals(rows);
+      setDeals((d.data || []) as Deal[]);
       setTags((t.data || []) as Tag[]);
-      setDealId(
-        (
-          rows.find((row) => row.id === initialDealId) ||
-          rows.find((row) => row.status === 'open') ||
-          rows[0]
-        )?.id || ''
-      );
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [action, accountId, contact.id, initialDealId]);
+  }, [action, accountId, contact.id]);
   function open(next: Action) {
     setText('');
     setSearch('');
     setTagId('');
+    setCreatingTag(false);
+    setNewTagName('');
+    setNewTagColor(tagColors[0]);
     setMember(assignedUserId || '');
     setError('');
     setLoading(true);
@@ -126,6 +127,55 @@ export function ContactQuickActions({
       })
     );
     onUpdated?.();
+  }
+  const selectedDeal =
+    deals.find((row) => row.id === initialDealId) ||
+    deals.find((row) => row.status === 'open') ||
+    deals[0];
+  async function createAndAddTag() {
+    const name = newTagName.trim();
+    if (!name || busy || !accountId || !user) return;
+    if (
+      tags.some(
+        (tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase()
+      )
+    ) {
+      setError('Essa etiqueta já existe. Selecione-a na lista.');
+      setCreatingTag(false);
+      setSearch(name);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const { data, error } = await createClient()
+        .from('tags')
+        .insert({
+          account_id: accountId,
+          user_id: user.id,
+          name,
+          color: newTagColor,
+        })
+        .select('*')
+        .single();
+      if (error || !data)
+        throw error || new Error('Não foi possível criar a etiqueta.');
+      setTags((current) =>
+        [...current, data as Tag].sort((a, b) => a.name.localeCompare(b.name))
+      );
+      await addContactTag(contact.id, data.id);
+      updated();
+      setAction(null);
+      toast.success('Etiqueta criada e adicionada.');
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível criar a etiqueta.'
+      );
+    } finally {
+      setBusy(false);
+    }
   }
   async function save() {
     if (!action || busy || !accountId || !user) return;
@@ -163,13 +213,13 @@ export function ContactQuickActions({
             .eq('account_id', accountId)
             .eq('id', contact.id)
             .select('id'),
-          dealId
+          selectedDeal
             ? db
                 .from('deals')
                 .update({ assigned_to: profileId })
                 .eq('account_id', accountId)
                 .eq('contact_id', contact.id)
-                .eq('id', dealId)
+                .eq('id', selectedDeal.id)
                 .select('id')
             : Promise.resolve({ data: [{ id: contact.id }], error: null }),
         ]);
@@ -180,8 +230,8 @@ export function ContactQuickActions({
             'Lead atribuído. Não foi possível atualizar o responsável da conversa; tente novamente.'
           );
       } else {
-        const deal = deals.find((row) => row.id === dealId);
-        if (!deal) throw new Error('Selecione o negócio deste contato.');
+        const deal = selectedDeal;
+        if (!deal) throw new Error('Nenhum negócio vinculado a este contato.');
         const pipeline = await db
           .from('pipelines')
           .select('id')
@@ -409,30 +459,6 @@ export function ContactQuickActions({
                     </p>
                   </>
                 )}
-                {(action === 'won' ||
-                  action === 'lost' ||
-                  (action === 'assign' && deals.length > 0)) && (
-                  <label className="block space-y-2 text-sm font-medium">
-                    <span>Negócio do contato</span>
-                    <select
-                      aria-label="Negócio para a ação"
-                      value={dealId}
-                      onChange={(event) => setDealId(event.target.value)}
-                      className="bg-background h-11 w-full rounded-lg border px-3"
-                    >
-                      <option value="">
-                        {deals.length
-                          ? 'Selecione o negócio'
-                          : 'Nenhum negócio vinculado'}
-                      </option>
-                      {deals.map((row) => (
-                        <option key={row.id} value={row.id}>
-                          {row.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
                 {action === 'assign' && (
                   <label className="block space-y-2 text-sm font-medium">
                     <span>Responsável</span>
@@ -450,7 +476,7 @@ export function ContactQuickActions({
                       ))}
                     </select>
                     <span className="text-muted-foreground block text-xs">
-                      Atualiza o contato, a conversa e o negócio selecionado.
+                      Atualiza o contato, a conversa e o negócio vinculado.
                     </span>
                   </label>
                 )}
@@ -488,19 +514,92 @@ export function ContactQuickActions({
                             )}
                           </button>
                         ))}
-                      {!tags.length && (
+                      {!tags.length && !creatingTag && (
                         <p className="text-muted-foreground py-4 text-sm">
-                          Cadastre uma etiqueta em Contatos para usá-la aqui.
+                          Nenhuma etiqueta cadastrada. Crie uma abaixo.
                         </p>
                       )}
                     </div>
+                    {creatingTag ? (
+                      <div className="bg-muted/40 space-y-3 rounded-xl border p-3">
+                        <label className="block space-y-1.5 text-sm font-medium">
+                          <span>Nova etiqueta</span>
+                          <input
+                            autoFocus
+                            aria-label="Nome da nova etiqueta"
+                            maxLength={40}
+                            value={newTagName}
+                            onChange={(event) =>
+                              setNewTagName(event.target.value)
+                            }
+                            placeholder="Nome da etiqueta"
+                            className="bg-background h-10 w-full rounded-lg border px-3 text-sm"
+                          />
+                        </label>
+                        <div
+                          className="flex flex-wrap gap-2"
+                          aria-label="Cor da etiqueta"
+                        >
+                          {tagColors.map((color) => (
+                            <button
+                              key={color}
+                              type="button"
+                              aria-label={`Cor ${color}`}
+                              aria-pressed={newTagColor === color}
+                              onClick={() => setNewTagColor(color)}
+                              className="border-background focus-visible:ring-primary size-7 rounded-full border-2 focus-visible:ring-2"
+                              style={{
+                                backgroundColor: color,
+                                outline:
+                                  newTagColor === color
+                                    ? `2px solid ${color}`
+                                    : undefined,
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => setCreatingTag(false)}
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            size="sm"
+                            disabled={busy || !newTagName.trim()}
+                            onClick={() => void createAndAddTag()}
+                          >
+                            {busy && (
+                              <Loader2 className="size-4 animate-spin" />
+                            )}
+                            Criar e adicionar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setCreatingTag(true)}
+                      >
+                        <Plus className="size-4" /> Nova etiqueta
+                      </Button>
+                    )}
                   </>
                 )}
                 {(action === 'won' || action === 'lost') && (
                   <p className="bg-muted/40 rounded-xl p-3 text-sm leading-relaxed">
-                    O negócio selecionado será movido para a etapa{' '}
-                    {action === 'won' ? 'Ganho' : 'Perdido'} do mesmo funil. A
-                    etapa será criada caso ainda não exista.
+                    {selectedDeal ? (
+                      <>
+                        Confirma mover este lead para{' '}
+                        {action === 'won' ? 'Ganho' : 'Perdido'}?
+                      </>
+                    ) : (
+                      'Nenhum negócio vinculado a este contato.'
+                    )}
                   </p>
                 )}
               </>
@@ -526,7 +625,7 @@ export function ContactQuickActions({
                 !canSendMessages ||
                 (action === 'note' && !text.trim()) ||
                 (action === 'tag' && !tagId) ||
-                ((action === 'won' || action === 'lost') && !dealId)
+                ((action === 'won' || action === 'lost') && !selectedDeal)
               }
               onClick={() => void save()}
             >
