@@ -69,6 +69,7 @@ const DEFAULT_LAYOUT: PipelineCardLayout = {
   show_value: true,
   show_created_at: true,
   show_stage_age: true,
+  show_unanswered_alert: true,
   show_last_message: true,
   show_notes: true,
   show_assignee: true,
@@ -211,13 +212,16 @@ export function DealCard({
           >
             {contactName}
           </h4>
-          {deal.needs_reply && !isOverlay && (
+          {layout.show_unanswered_alert && deal.needs_reply && !isOverlay && (
             <span
               role="img"
               aria-label={t('needsReply')}
               title={t('needsReply')}
-              className="ring-background size-2.5 shrink-0 rounded-full bg-amber-500 ring-2"
-            />
+              className="relative inline-flex size-2.5 shrink-0"
+            >
+              <span className="absolute inline-flex size-full rounded-full bg-red-500/75 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-full rounded-full bg-red-500" />
+            </span>
           )}
           {!isOverlay && stages.length > 1 && onMoveStage ? (
             <DropdownMenu>

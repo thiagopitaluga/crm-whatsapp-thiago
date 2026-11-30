@@ -381,6 +381,8 @@ export interface PipelineCardLayout {
   show_value: boolean;
   show_created_at: boolean;
   show_stage_age: boolean;
+  /** Shows the alert for a conversation awaiting a reply. */
+  show_unanswered_alert: boolean;
   show_last_message: boolean;
   show_notes: boolean;
   /** Shows the member currently responsible for the lead. */

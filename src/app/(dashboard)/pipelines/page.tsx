@@ -118,6 +118,7 @@ const DEFAULT_CARD_LAYOUT: PipelineCardLayout = {
   show_value: true,
   show_created_at: true,
   show_stage_age: true,
+  show_unanswered_alert: true,
   show_last_message: true,
   show_notes: true,
   show_assignee: true,
@@ -1652,6 +1653,7 @@ export default function PipelinesPage() {
                   ['show_value', 'Valor do lead'],
                   ['show_created_at', 'Data de criação do contato'],
                   ['show_stage_age', 'Tempo do lead na etapa'],
+                  ['show_unanswered_alert', 'Alerta de conversa sem resposta'],
                   ['show_last_message', 'Última mensagem'],
                   ['show_notes', 'Notas'],
                   ['show_assignee', 'Responsável pela atribuição'],
@@ -1664,6 +1666,7 @@ export default function PipelinesPage() {
                     | 'show_value'
                     | 'show_created_at'
                     | 'show_stage_age'
+                    | 'show_unanswered_alert'
                     | 'show_last_message'
                     | 'show_notes'
                     | 'show_assignee'
