@@ -125,6 +125,9 @@ const DEFAULT_CARD_LAYOUT: PipelineCardLayout = {
   show_whatsapp_button: true,
   show_quick_actions: true,
   custom_field_ids: [],
+  hidden_stage_ids: [],
+  hidden_tag_ids: [],
+  list_hidden_columns: [],
 };
 
 type DateRangePreset =
@@ -188,6 +191,9 @@ function normalizeCardLayout(
     ...DEFAULT_CARD_LAYOUT,
     ...layout,
     custom_field_ids: layout?.custom_field_ids ?? [],
+    hidden_stage_ids: layout?.hidden_stage_ids ?? [],
+    hidden_tag_ids: layout?.hidden_tag_ids ?? [],
+    list_hidden_columns: layout?.list_hidden_columns ?? [],
   };
 }
 
@@ -197,6 +203,7 @@ function layoutStorageKey(pipelineId: string) {
 
 export default function PipelinesPage() {
   const t = useTranslations('Pipelines.page');
+  const tCard = useTranslations('Pipelines.card');
   const locale = useLocale();
   const supabase = createClient();
   const canEditSettings = useCan('edit-settings');
@@ -785,6 +792,31 @@ export default function PipelinesPage() {
     [refreshDeals, stages, supabase, t]
   );
 
+  const handleArchiveConversation = useCallback(
+    async (deal: Deal): Promise<boolean> => {
+      try {
+        const response = await fetch('/api/conversations/archive', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ dealId: deal.id }),
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(result?.error || tCard('archiveError'));
+        }
+        toast.success(tCard('archiveSuccess'));
+        void refreshDeals();
+        return true;
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : tCard('archiveError')
+        );
+        return false;
+      }
+    },
+    [refreshDeals, tCard]
+  );
+
   const saveQuickNote = useCallback(async () => {
     if (!quickNoteDeal?.contact_id || !quickNote.trim() || !accountId) return;
     setSavingQuickNote(true);
@@ -1093,6 +1125,12 @@ export default function PipelinesPage() {
       return DEFAULT_CARD_LAYOUT;
     }
   })();
+  const selectedBoardStages = stages.filter(
+    (stage) => !selectedCardLayout.hidden_stage_ids?.includes(stage.id)
+  );
+  const visibleBoardStages = selectedBoardStages.length
+    ? selectedBoardStages
+    : stages;
 
   if (loading) {
     return (
@@ -1117,7 +1155,7 @@ export default function PipelinesPage() {
     <div className="relative space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="order-1 flex basis-full items-center gap-3 sm:basis-auto">
           {/* Pipeline selector dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className="border-border bg-card text-foreground hover:bg-muted data-[popup-open]:bg-muted inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors sm:px-3">
@@ -1173,7 +1211,7 @@ export default function PipelinesPage() {
           </DropdownMenu>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="order-3 ml-auto flex items-center gap-2">
           {selectedPipeline && (
             <Button
               type="button"
@@ -1188,7 +1226,7 @@ export default function PipelinesPage() {
               ) : (
                 <LayoutGrid className="size-4" />
               )}
-              <span className="hidden sm:inline">
+              <span>
                 {viewMode === 'board' ? t('listView') : t('boardView')}
               </span>
             </Button>
@@ -1205,228 +1243,233 @@ export default function PipelinesPage() {
               className="border-border bg-card text-foreground hover:bg-muted h-10 shrink-0 px-2 text-[13px] sm:px-3 sm:text-sm"
             >
               <PanelsTopLeft className="mr-1.5 size-4" />
-              <span className="max-[379px]:hidden">
-                Editar layout do cartão
-              </span>
-              <span className="hidden max-[379px]:inline">Layout</span>
+              <span>Editar layout</span>
             </GatedButton>
           )}
         </div>
-      </div>
 
-      {/* Board */}
-      {pipelines.length > 0 && (
-        <div className="flex flex-row items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              value={leadSearch}
-              onChange={(event) => setLeadSearch(event.target.value)}
-              placeholder={t('searchLeadsPlaceholder')}
-              aria-label={t('searchLeads')}
-              className="border-border bg-muted text-foreground h-10 pl-9"
-            />
-          </div>
-          <Popover>
-            <PopoverTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label="Filtrar contatos"
-                  title="Filtrar contatos"
-                  className="border-border bg-muted text-foreground hover:bg-accent relative inline-flex size-10 shrink-0 items-center justify-center rounded-lg border"
-                />
-              }
-            >
-              <SlidersHorizontal className="size-4" />
-              {activeFilterCount > 0 && (
-                <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 rounded-full px-1 text-[10px]">
-                  {activeFilterCount}
-                </span>
-              )}
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-3">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground text-xs">
-                    Etiquetas
-                  </Label>
-                  <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
-                    {tags.length === 0 ? (
-                      <span className="text-muted-foreground text-xs">
-                        Nenhuma etiqueta criada.
-                      </span>
-                    ) : (
-                      tags.map((tag) => {
-                        const selected = selectedTagIds.includes(tag.id);
-                        return (
-                          <button
-                            key={tag.id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedTagIds((current) =>
-                                selected
-                                  ? current.filter((id) => id !== tag.id)
-                                  : [...current, tag.id]
-                              )
-                            }
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs transition-colors ${selected ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
-                          >
-                            <span
-                              className="size-1.5 rounded-full"
-                              style={{ backgroundColor: tag.color }}
-                            />
-                            {tag.name}
-                          </button>
-                        );
-                      })
+        {/* Search and view actions share the same responsive toolbar. */}
+        {pipelines.length > 0 && (
+          <div className="order-2 flex min-w-[120px] flex-[1_1_200px] flex-row items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <Input
+                value={leadSearch}
+                onChange={(event) => setLeadSearch(event.target.value)}
+                placeholder={t('searchLeadsPlaceholder')}
+                aria-label={t('searchLeads')}
+                className="border-border bg-muted text-foreground h-10 pl-9"
+              />
+            </div>
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Filtrar contatos"
+                    title="Filtrar contatos"
+                    className="border-border bg-muted text-foreground hover:bg-accent relative inline-flex size-10 shrink-0 items-center justify-center rounded-lg border"
+                  />
+                }
+              >
+                <SlidersHorizontal className="size-4" />
+                {activeFilterCount > 0 && (
+                  <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 rounded-full px-1 text-[10px]">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-3">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-muted-foreground text-xs">
+                      Etiquetas
+                    </Label>
+                    <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
+                      {tags.length === 0 ? (
+                        <span className="text-muted-foreground text-xs">
+                          Nenhuma etiqueta criada.
+                        </span>
+                      ) : (
+                        tags.map((tag) => {
+                          const selected = selectedTagIds.includes(tag.id);
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              onClick={() =>
+                                setSelectedTagIds((current) =>
+                                  selected
+                                    ? current.filter((id) => id !== tag.id)
+                                    : [...current, tag.id]
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs transition-colors ${selected ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                            >
+                              <span
+                                className="size-1.5 rounded-full"
+                                style={{ backgroundColor: tag.color }}
+                              />
+                              {tag.name}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="created-from"
+                        className="text-muted-foreground text-xs"
+                      >
+                        Lead criado a partir de
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          ref={createdFromInputRef}
+                          id="created-from"
+                          type="date"
+                          value={createdFrom}
+                          onChange={(event) =>
+                            setCreatedFrom(event.target.value)
+                          }
+                          className="h-8 min-w-0 pr-9 [&::-webkit-calendar-picker-indicator]:hidden"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Selecionar data inicial"
+                          onClick={() =>
+                            openDatePicker(createdFromInputRef.current)
+                          }
+                          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm"
+                        >
+                          <CalendarDays
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="created-to"
+                        className="text-muted-foreground text-xs"
+                      >
+                        Lead criado até
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          ref={createdToInputRef}
+                          id="created-to"
+                          type="date"
+                          value={createdTo}
+                          onChange={(event) => setCreatedTo(event.target.value)}
+                          className="h-8 min-w-0 pr-9 [&::-webkit-calendar-picker-indicator]:hidden"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Selecionar data final"
+                          onClick={() =>
+                            openDatePicker(createdToInputRef.current)
+                          }
+                          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm"
+                        >
+                          <CalendarDays
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-muted-foreground text-xs">
+                      Seleção rápida
+                    </Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DATE_RANGE_PRESETS.map((preset) => (
+                        <Button
+                          key={preset.id}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => applyDateRange(preset.id)}
+                          className="h-7 px-2 text-xs"
+                        >
+                          {preset.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="assigned-to"
+                      className="text-muted-foreground text-xs"
+                    >
+                      Responsável
+                    </Label>
+                    <select
+                      id="assigned-to"
+                      value={assignedTo}
+                      onChange={(event) => setAssignedTo(event.target.value)}
+                      className="border-input bg-background text-foreground h-8 w-full rounded-md border px-2 text-sm"
+                    >
+                      <option value="">Todos os usuários</option>
+                      {members.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.full_name || member.email}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="border-border space-y-2 border-t pt-3">
+                    <Label className="text-muted-foreground text-xs">
+                      Campo personalizado do contato
+                    </Label>
+                    <select
+                      value={customFieldId}
+                      onChange={(event) => {
+                        setCustomFieldId(event.target.value);
+                        setCustomFieldValue('');
+                      }}
+                      className="border-input bg-background text-foreground h-8 w-full rounded-md border px-2 text-sm"
+                    >
+                      <option value="">Selecionar campo</option>
+                      {customFields.map((field) => (
+                        <option key={field.id} value={field.id}>
+                          {field.field_name}
+                        </option>
+                      ))}
+                    </select>
+                    {customFieldId && (
+                      <Input
+                        value={customFieldValue}
+                        onChange={(event) =>
+                          setCustomFieldValue(event.target.value)
+                        }
+                        placeholder="Contém o valor..."
+                        className="h-8"
+                      />
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label
-                      htmlFor="created-from"
-                      className="text-muted-foreground text-xs"
-                    >
-                      Lead criado a partir de
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        ref={createdFromInputRef}
-                        id="created-from"
-                        type="date"
-                        value={createdFrom}
-                        onChange={(event) => setCreatedFrom(event.target.value)}
-                        className="h-8 min-w-0 pr-9 [&::-webkit-calendar-picker-indicator]:hidden"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Selecionar data inicial"
-                        onClick={() =>
-                          openDatePicker(createdFromInputRef.current)
-                        }
-                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm"
-                      >
-                        <CalendarDays aria-hidden="true" className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Label
-                      htmlFor="created-to"
-                      className="text-muted-foreground text-xs"
-                    >
-                      Lead criado até
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        ref={createdToInputRef}
-                        id="created-to"
-                        type="date"
-                        value={createdTo}
-                        onChange={(event) => setCreatedTo(event.target.value)}
-                        className="h-8 min-w-0 pr-9 [&::-webkit-calendar-picker-indicator]:hidden"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Selecionar data final"
-                        onClick={() =>
-                          openDatePicker(createdToInputRef.current)
-                        }
-                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm"
-                      >
-                        <CalendarDays aria-hidden="true" className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground text-xs">
-                    Seleção rápida
-                  </Label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {DATE_RANGE_PRESETS.map((preset) => (
-                      <Button
-                        key={preset.id}
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => applyDateRange(preset.id)}
-                        className="h-7 px-2 text-xs"
-                      >
-                        {preset.label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label
-                    htmlFor="assigned-to"
-                    className="text-muted-foreground text-xs"
-                  >
-                    Responsável
-                  </Label>
-                  <select
-                    id="assigned-to"
-                    value={assignedTo}
-                    onChange={(event) => setAssignedTo(event.target.value)}
-                    className="border-input bg-background text-foreground h-8 w-full rounded-md border px-2 text-sm"
-                  >
-                    <option value="">Todos os usuários</option>
-                    {members.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.full_name || member.email}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="border-border space-y-2 border-t pt-3">
-                  <Label className="text-muted-foreground text-xs">
-                    Campo personalizado do contato
-                  </Label>
-                  <select
-                    value={customFieldId}
-                    onChange={(event) => {
-                      setCustomFieldId(event.target.value);
-                      setCustomFieldValue('');
-                    }}
-                    className="border-input bg-background text-foreground h-8 w-full rounded-md border px-2 text-sm"
-                  >
-                    <option value="">Selecionar campo</option>
-                    {customFields.map((field) => (
-                      <option key={field.id} value={field.id}>
-                        {field.field_name}
-                      </option>
-                    ))}
-                  </select>
-                  {customFieldId && (
-                    <Input
-                      value={customFieldValue}
-                      onChange={(event) =>
-                        setCustomFieldValue(event.target.value)
-                      }
-                      placeholder="Contém o valor..."
-                      className="h-8"
-                    />
-                  )}
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-          {(leadSearch || activeFilterCount > 0 || customFieldValue) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearFilters}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <X className="mr-1 size-3.5" />
-              {t('clearFilters')}
-            </Button>
-          )}
-        </div>
-      )}
+              </PopoverContent>
+            </Popover>
+            {(leadSearch || activeFilterCount > 0 || customFieldValue) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="mr-1 size-3.5" />
+                {t('clearFilters')}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
       {pipelines.length === 0 ? (
         <div className="border-border flex flex-col items-center justify-center rounded-xl border border-dashed py-20">
           <GitBranch className="text-muted-foreground h-12 w-12" />
@@ -1465,7 +1508,7 @@ export default function PipelinesPage() {
           )}
           {viewMode === 'board' ? (
             <PipelineBoard
-              stages={stages}
+              stages={visibleBoardStages}
               deals={filteredDeals}
               onDealMoved={handleDealMoved}
               onRenameStage={handleRenameStage}
@@ -1474,6 +1517,7 @@ export default function PipelinesPage() {
               members={members}
               onValueChange={handleQuickValue}
               onStatusChange={handleQuickStatus}
+              onArchiveConversation={handleArchiveConversation}
               onAddNote={(deal) => setQuickNoteDeal(deal)}
               onScheduleTask={(deal) => setScheduleChoiceDeal(deal)}
               onAssign={handleQuickAssign}
@@ -1493,6 +1537,7 @@ export default function PipelinesPage() {
               onAddDeal={handleAddDeal}
               onEditDeal={setChatDeal}
               onDealMoved={handleDealMoved}
+              hiddenColumns={selectedCardLayout.list_hidden_columns ?? []}
             />
           )}
         </div>
@@ -1502,98 +1547,225 @@ export default function PipelinesPage() {
         <DialogContent className="bg-popover border-border flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-md">
           <DialogHeader className="shrink-0 pr-8">
             <DialogTitle className="text-popover-foreground">
-              Layout do cartão
+              {viewMode === 'board' ? 'Layout do Kanban' : 'Layout da lista'}
             </DialogTitle>
           </DialogHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain py-2 pr-1">
             <p className="text-muted-foreground text-sm">
-              Escolha as informações que aparecerão nos cartões deste funil.
+              {viewMode === 'board'
+                ? 'Escolha as etapas e informações que aparecem no Kanban.'
+                : 'Escolha as colunas exibidas na lista. O contato sempre permanece visível.'}
             </p>
-            {[
-              ['show_value', 'Valor do lead'],
-              ['show_created_at', 'Data de criação do contato'],
-              ['show_stage_age', 'Tempo do lead na etapa'],
-              ['show_last_message', 'Última mensagem'],
-              ['show_notes', 'Notas'],
-              ['show_assignee', 'Responsável pela atribuição'],
-              ['show_tags', 'Etiquetas'],
-              ['show_whatsapp_button', 'Botão do WhatsApp'],
-              ['show_quick_actions', 'Ícones de atalho'],
-            ].map(([key, label]) => {
-              const layoutKey = key as keyof Pick<
-                PipelineCardLayout,
-                | 'show_value'
-                | 'show_created_at'
-                | 'show_stage_age'
-                | 'show_last_message'
-                | 'show_notes'
-                | 'show_assignee'
-                | 'show_tags'
-                | 'show_whatsapp_button'
-                | 'show_quick_actions'
-              >;
-              return (
-                <label
-                  key={key}
-                  className="border-border text-foreground hover:bg-muted/50 flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"
-                >
-                  {label}
-                  <Switch
-                    checked={cardLayoutDraft[layoutKey]}
-                    onCheckedChange={(checked) =>
-                      setCardLayoutDraft((current) => ({
-                        ...current,
-                        [layoutKey]: checked,
-                      }))
-                    }
-                  />
-                </label>
-              );
-            })}
-            <div className="border-border space-y-2 border-t pt-4">
-              <p className="text-foreground text-sm font-medium">
-                Campos personalizados
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Eles aparecem na área de informações do cartão.
-              </p>
-              {customFields.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Nenhum campo personalizado criado nesta conta.
-                </p>
-              ) : (
+            {viewMode === 'board' ? (
+              <>
                 <div className="space-y-2">
-                  {customFields.map((field) => {
-                    const checked = cardLayoutDraft.custom_field_ids.includes(
-                      field.id
+                  <p className="text-foreground text-sm font-medium">
+                    Colunas do funil
+                  </p>
+                  {stages.map((stage) => {
+                    const visible = !cardLayoutDraft.hidden_stage_ids?.includes(
+                      stage.id
                     );
                     return (
                       <label
-                        key={field.id}
-                        className="text-foreground flex cursor-pointer items-center gap-2 text-sm"
+                        key={stage.id}
+                        className="border-border text-foreground hover:bg-muted/50 flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="size-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: stage.color }}
+                          />
+                          <span className="truncate">{stage.name}</span>
+                        </span>
+                        <Switch
+                          checked={visible}
+                          disabled={
+                            visible &&
+                            stages.filter(
+                              (candidate) =>
+                                !cardLayoutDraft.hidden_stage_ids?.includes(
+                                  candidate.id
+                                )
+                            ).length <= 1
+                          }
+                          onCheckedChange={(checked) =>
                             setCardLayoutDraft((current) => ({
                               ...current,
-                              custom_field_ids: checked
-                                ? current.custom_field_ids.filter(
-                                    (id) => id !== field.id
+                              hidden_stage_ids: checked
+                                ? (current.hidden_stage_ids ?? []).filter(
+                                    (id) => id !== stage.id
                                   )
-                                : [...current.custom_field_ids, field.id],
+                                : [
+                                    ...(current.hidden_stage_ids ?? []),
+                                    stage.id,
+                                  ],
                             }))
                           }
-                          className="accent-primary size-4"
                         />
-                        {field.field_name}
                       </label>
                     );
                   })}
                 </div>
-              )}
-            </div>
+                <div className="border-border border-t pt-4">
+                  <p className="text-foreground mb-2 text-sm font-medium">
+                    Informações do cartão
+                  </p>
+                </div>
+                {[
+                  ['show_value', 'Valor do lead'],
+                  ['show_created_at', 'Data de criação do contato'],
+                  ['show_stage_age', 'Tempo do lead na etapa'],
+                  ['show_last_message', 'Última mensagem'],
+                  ['show_notes', 'Notas'],
+                  ['show_assignee', 'Responsável pela atribuição'],
+                  ['show_tags', 'Etiquetas'],
+                  ['show_whatsapp_button', 'Botão do WhatsApp'],
+                  ['show_quick_actions', 'Ícones de atalho'],
+                ].map(([key, label]) => {
+                  const layoutKey = key as keyof Pick<
+                    PipelineCardLayout,
+                    | 'show_value'
+                    | 'show_created_at'
+                    | 'show_stage_age'
+                    | 'show_last_message'
+                    | 'show_notes'
+                    | 'show_assignee'
+                    | 'show_tags'
+                    | 'show_whatsapp_button'
+                    | 'show_quick_actions'
+                  >;
+                  return (
+                    <label
+                      key={key}
+                      className="border-border text-foreground hover:bg-muted/50 flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"
+                    >
+                      {label}
+                      <Switch
+                        checked={cardLayoutDraft[layoutKey]}
+                        onCheckedChange={(checked) =>
+                          setCardLayoutDraft((current) => ({
+                            ...current,
+                            [layoutKey]: checked,
+                          }))
+                        }
+                      />
+                    </label>
+                  );
+                })}
+                {cardLayoutDraft.show_tags && tags.length > 0 && (
+                  <div className="border-border space-y-2 border-t pt-4">
+                    <p className="text-foreground text-sm font-medium">
+                      Etiquetas visíveis
+                    </p>
+                    {tags.map((tag) => (
+                      <label
+                        key={tag.id}
+                        className="text-foreground flex cursor-pointer items-center gap-2 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={
+                            !cardLayoutDraft.hidden_tag_ids?.includes(tag.id)
+                          }
+                          onChange={(event) =>
+                            setCardLayoutDraft((current) => ({
+                              ...current,
+                              hidden_tag_ids: event.target.checked
+                                ? (current.hidden_tag_ids ?? []).filter(
+                                    (id) => id !== tag.id
+                                  )
+                                : [...(current.hidden_tag_ids ?? []), tag.id],
+                            }))
+                          }
+                          className="accent-primary size-4"
+                        />
+                        <span
+                          className="size-2 rounded-full"
+                          style={{ backgroundColor: tag.color }}
+                        />
+                        {tag.name}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <div className="border-border space-y-2 border-t pt-4">
+                  <p className="text-foreground text-sm font-medium">
+                    Campos personalizados
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    Eles aparecem na área de informações do cartão.
+                  </p>
+                  {customFields.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">
+                      Nenhum campo personalizado criado nesta conta.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {customFields.map((field) => {
+                        const checked =
+                          cardLayoutDraft.custom_field_ids.includes(field.id);
+                        return (
+                          <label
+                            key={field.id}
+                            className="text-foreground flex cursor-pointer items-center gap-2 text-sm"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setCardLayoutDraft((current) => ({
+                                  ...current,
+                                  custom_field_ids: checked
+                                    ? current.custom_field_ids.filter(
+                                        (id) => id !== field.id
+                                      )
+                                    : [...current.custom_field_ids, field.id],
+                                }))
+                              }
+                              className="accent-primary size-4"
+                            />
+                            {field.field_name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2">
+                {[
+                  ['stage', 'Etapa'],
+                  ['assignee', 'Responsável'],
+                  ['value', 'Valor'],
+                  ['stage_age', 'Tempo na etapa'],
+                  ['created_at', 'Data de entrada'],
+                ].map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="border-border text-foreground hover:bg-muted/50 flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"
+                  >
+                    {label}
+                    <Switch
+                      checked={
+                        !cardLayoutDraft.list_hidden_columns?.includes(key)
+                      }
+                      onCheckedChange={(checked) =>
+                        setCardLayoutDraft((current) => ({
+                          ...current,
+                          list_hidden_columns: checked
+                            ? (current.list_hidden_columns ?? []).filter(
+                                (column) => column !== key
+                              )
+                            : [...(current.list_hidden_columns ?? []), key],
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
           <DialogFooter className="bg-popover/50 border-border">
             <Button

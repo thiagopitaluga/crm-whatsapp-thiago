@@ -47,6 +47,7 @@ interface PipelineBoardProps {
   members: Profile[];
   onValueChange: (deal: Deal, value: number) => Promise<void>;
   onStatusChange: (deal: Deal, status: DealStatus) => Promise<void>;
+  onArchiveConversation: (deal: Deal) => Promise<boolean>;
   onAddNote: (deal: Deal) => void;
   onScheduleTask: (deal: Deal) => void;
   onAssign: (deal: Deal, assigneeId: string | null) => Promise<void>;
@@ -72,6 +73,7 @@ export function PipelineBoard({
   members,
   onValueChange,
   onStatusChange,
+  onArchiveConversation,
   onAddNote,
   onScheduleTask,
   onAssign,
@@ -352,6 +354,7 @@ export function PipelineBoard({
               members={members}
               onValueChange={onValueChange}
               onStatusChange={onStatusChange}
+              onArchiveConversation={onArchiveConversation}
               onAddNote={onAddNote}
               onScheduleTask={onScheduleTask}
               onAssign={onAssign}
@@ -391,6 +394,7 @@ export function PipelineBoard({
               members={[]}
               onValueChange={async () => {}}
               onStatusChange={async () => {}}
+              onArchiveConversation={async () => false}
               onAddNote={() => {}}
               onScheduleTask={() => {}}
               onAssign={async () => {}}
@@ -440,6 +444,7 @@ function StageColumn({
   members,
   onValueChange,
   onStatusChange,
+  onArchiveConversation,
   onAddNote,
   onScheduleTask,
   onAssign,
@@ -460,6 +465,7 @@ function StageColumn({
   members: Profile[];
   onValueChange: (deal: Deal, value: number) => Promise<void>;
   onStatusChange: (deal: Deal, status: DealStatus) => Promise<void>;
+  onArchiveConversation: (deal: Deal) => Promise<boolean>;
   onAddNote: (deal: Deal) => void;
   onScheduleTask: (deal: Deal) => void;
   onAssign: (deal: Deal, assigneeId: string | null) => Promise<void>;
@@ -567,6 +573,7 @@ function StageColumn({
               members={members}
               onValueChange={onValueChange}
               onStatusChange={onStatusChange}
+              onArchiveConversation={onArchiveConversation}
               onAddNote={onAddNote}
               onScheduleTask={onScheduleTask}
               onAssign={onAssign}
@@ -591,6 +598,7 @@ function DraggableDealCard({
   members,
   onValueChange,
   onStatusChange,
+  onArchiveConversation,
   onAddNote,
   onScheduleTask,
   onAssign,
@@ -607,6 +615,7 @@ function DraggableDealCard({
   members: Profile[];
   onValueChange: (deal: Deal, value: number) => Promise<void>;
   onStatusChange: (deal: Deal, status: DealStatus) => Promise<void>;
+  onArchiveConversation: (deal: Deal) => Promise<boolean>;
   onAddNote: (deal: Deal) => void;
   onScheduleTask: (deal: Deal) => void;
   onAssign: (deal: Deal, assigneeId: string | null) => Promise<void>;
@@ -637,6 +646,7 @@ function DraggableDealCard({
         members={members}
         onValueChange={onValueChange}
         onStatusChange={onStatusChange}
+        onArchiveConversation={onArchiveConversation}
         onAddNote={onAddNote}
         onScheduleTask={onScheduleTask}
         onAssign={onAssign}

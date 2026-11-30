@@ -392,6 +392,9 @@ export interface PipelineCardLayout {
   /** Shows the quick-action icon row below the card details. */
   show_quick_actions: boolean;
   custom_field_ids: string[];
+  hidden_stage_ids?: string[];
+  hidden_tag_ids?: string[];
+  list_hidden_columns?: string[];
 }
 
 export interface PipelineStage {

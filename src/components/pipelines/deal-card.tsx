@@ -12,6 +12,7 @@ import type {
 import {
   CalendarPlus,
   CalendarDays,
+  Archive,
   Clock,
   Kanban,
   Trophy,
@@ -27,6 +28,15 @@ import {
 import { formatCurrency } from '@/lib/currency';
 import { cardNotes } from '@/lib/contacts/card-notes';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +52,7 @@ interface DealCardProps {
   members: Profile[];
   onValueChange: (deal: Deal, value: number) => Promise<void>;
   onStatusChange: (deal: Deal, status: DealStatus) => Promise<void>;
+  onArchiveConversation: (deal: Deal) => Promise<boolean>;
   onAddNote: (deal: Deal) => void;
   onScheduleTask: (deal: Deal) => void;
   onAssign: (deal: Deal, assigneeId: string | null) => Promise<void>;
@@ -78,6 +89,7 @@ export function DealCard({
   members,
   onValueChange,
   onStatusChange,
+  onArchiveConversation,
   onAddNote,
   onScheduleTask,
   onAssign,
@@ -94,6 +106,9 @@ export function DealCard({
   const [value, setValue] = useState(String(deal.value ?? 0));
   const [savingValue, setSavingValue] = useState(false);
   const [movingStageId, setMovingStageId] = useState<string | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [archived, setArchived] = useState(false);
 
   const contactName =
     deal.contact?.name?.trim() || deal.title || t('noContact');
@@ -132,7 +147,9 @@ export function DealCard({
   const whatsappUrl = whatsappPhone ? `https://wa.me/${whatsappPhone}` : null;
   const assigneeName =
     deal.assignee?.full_name?.trim() || deal.assignee?.email || null;
-  const contactTags = deal.contact?.tags ?? [];
+  const contactTags = (deal.contact?.tags ?? []).filter(
+    (tag) => !layout.hidden_tag_ids?.includes(tag.id)
+  );
   const visibleNotes = cardNotes(deal.notes, deal.contact?.contact_notes);
   const customValues = (deal.contact?.custom_values ?? []).filter(
     (item) =>
@@ -439,6 +456,59 @@ export function DealCard({
           >
             <CircleX className="size-4" />
           </button>
+          <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+            <button
+              type="button"
+              title={t('archiveConversation')}
+              aria-label={t('archiveConversation')}
+              disabled={!deal.contact_id || archived}
+              onClick={(event) => {
+                stopCardInteraction(event);
+                setArchiveOpen(true);
+              }}
+              onPointerDown={stopCardInteraction}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Archive className="size-4" />
+            </button>
+            <DialogContent
+              onClick={stopCardInteraction}
+              onPointerDown={stopCardInteraction}
+            >
+              <DialogHeader>
+                <DialogTitle>{t('archiveTitle')}</DialogTitle>
+                <DialogDescription>
+                  {t('archiveDescription', { name: contactName })}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  disabled={archiving}
+                  onClick={() => setArchiveOpen(false)}
+                >
+                  {t('archiveCancel')}
+                </Button>
+                <Button
+                  disabled={archiving}
+                  onClick={async () => {
+                    setArchiving(true);
+                    try {
+                      const success = await onArchiveConversation(deal);
+                      if (success) {
+                        setArchived(true);
+                        setArchiveOpen(false);
+                      }
+                    } finally {
+                      setArchiving(false);
+                    }
+                  }}
+                >
+                  {archiving ? t('archiving') : t('archiveConfirm')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           <button
             type="button"
             title={t('addNote')}
