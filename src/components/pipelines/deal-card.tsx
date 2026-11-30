@@ -211,6 +211,14 @@ export function DealCard({
           >
             {contactName}
           </h4>
+          {deal.needs_reply && !isOverlay && (
+            <span
+              role="img"
+              aria-label={t('needsReply')}
+              title={t('needsReply')}
+              className="ring-background size-2.5 shrink-0 rounded-full bg-amber-500 ring-2"
+            />
+          )}
           {!isOverlay && stages.length > 1 && onMoveStage ? (
             <DropdownMenu>
               <DropdownMenuTrigger

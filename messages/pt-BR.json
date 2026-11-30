@@ -693,6 +693,7 @@
       "addDeal": "Adicionar negócio"
     },
     "card": {
+      "needsReply": "Conversa aguardando resposta",
       "noContact": "Sem contato",
       "noPhone": "Sem telefone",
       "noRecentMessage": "Sem mensagem recente",

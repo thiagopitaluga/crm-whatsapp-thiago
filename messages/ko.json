@@ -691,6 +691,7 @@
       "addDeal": "딜 추가"
     },
     "card": {
+      "needsReply": "답장이 필요한 대화",
       "noContact": "연락처 없음",
       "noPhone": "전화번호 없음",
       "noRecentMessage": "최근 메시지 없음",

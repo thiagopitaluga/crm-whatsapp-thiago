@@ -297,6 +297,20 @@ export default function PipelinesPage() {
     [supabase]
   );
 
+  const loadUnansweredDealIds = useCallback(async (pipelineId: string) => {
+    try {
+      const response = await fetch(
+        `/api/pipelines/unanswered?pipelineId=${encodeURIComponent(pipelineId)}`,
+        { cache: 'no-store' }
+      );
+      if (!response.ok) return null;
+      const result = (await response.json()) as { dealIds?: string[] };
+      return new Set(result.dealIds ?? []);
+    } catch {
+      return null;
+    }
+  }, []);
+
   const loadDeals = useCallback(
     async (pipelineId: string) => {
       if (!accountId || (accountRole === 'agent' && !profile?.id)) return [];
@@ -309,7 +323,10 @@ export default function PipelinesPage() {
         .eq('pipeline_id', pipelineId)
         .eq('account_id', accountId)
         .order('created_at', { ascending: false });
-      const { data, error } = await query;
+      const [{ data, error }, unansweredIds] = await Promise.all([
+        query,
+        loadUnansweredDealIds(pipelineId),
+      ]);
       if (error) {
         console.error('Failed to load Kanban deals:', error);
         setDealLoadError(true);
@@ -340,6 +357,7 @@ export default function PipelinesPage() {
           | null;
         return {
           ...row,
+          needs_reply: unansweredIds?.has(row.id) ?? false,
           stage_entered_at: stageEntries.get(row.id) ?? row.created_at,
           contact: contact
             ? {
@@ -353,7 +371,7 @@ export default function PipelinesPage() {
         } as Deal;
       });
     },
-    [accountId, accountRole, profile?.id, supabase]
+    [accountId, accountRole, loadUnansweredDealIds, profile?.id, supabase]
   );
 
   useEffect(() => {
@@ -532,6 +550,24 @@ export default function PipelinesPage() {
     if (!selectedPipelineId) return;
     setDeals(await loadDeals(selectedPipelineId));
   }, [loadDeals, selectedPipelineId]);
+
+  useEffect(() => {
+    if (!selectedPipelineId) return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void loadUnansweredDealIds(selectedPipelineId).then((ids) => {
+        if (!ids || cancelled) return;
+        setDeals((current) =>
+          current.map((deal) => ({ ...deal, needs_reply: ids.has(deal.id) }))
+        );
+      });
+    }, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [loadUnansweredDealIds, selectedPipelineId]);
 
   useEffect(() => {
     const visible = () => {

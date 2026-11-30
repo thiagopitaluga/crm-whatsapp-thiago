@@ -693,6 +693,7 @@
       "addDeal": "Add Deal"
     },
     "card": {
+      "needsReply": "Conversation needs a reply",
       "noContact": "No contact",
       "noPhone": "No phone number",
       "noRecentMessage": "No recent message",
