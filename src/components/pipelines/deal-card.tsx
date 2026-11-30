@@ -14,7 +14,7 @@ import {
   CalendarDays,
   Clock,
   Kanban,
-  CheckCircle2,
+  Trophy,
   CircleX,
   MessageCircle,
   Phone,
@@ -425,7 +425,7 @@ export function DealCard({
             }}
             className="rounded-md p-1.5 text-emerald-600 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
           >
-            <CheckCircle2 className="size-4" />
+            <Trophy className="size-4" />
           </button>
           <button
             type="button"

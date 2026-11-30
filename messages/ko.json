@@ -29,7 +29,7 @@
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
-    "pipelines": "파이프라인",
+    "pipelines": "영업 파이프라인",
     "movements": "이동 내역",
     "tasks": "작업",
     "broadcasts": "브로드캐스트",
@@ -62,7 +62,7 @@
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
-    "pipelines": "파이프라인",
+    "pipelines": "영업 파이프라인",
     "movements": "이동 내역",
     "tasks": "작업",
     "broadcasts": "브로드캐스트",
@@ -662,7 +662,20 @@
       "searchLeadsPlaceholder": "이름, 전화번호 또는 이메일로 검색...",
       "filterTags": "태그",
       "allTags": "모든 태그",
+      "listView": "목록 보기",
+      "boardView": "보드 보기",
       "clearFilters": "필터 지우기"
+    },
+    "list": {
+      "viewLabel": "리드 목록",
+      "addDeal": "딜 추가",
+      "noContact": "연락처 없음",
+      "unassigned": "미배정",
+      "openLead": "{name} 대화 열기",
+      "moveLead": "{name} 단계 이동",
+      "enteredAt": "이 단계에 진입한 날짜: {date}",
+      "createdAt": "리드 생성일",
+      "emptyStage": "이 단계에 리드가 없습니다."
     },
     "board": {
       "dropDealHere": "여기에 딜을 놓으세요",

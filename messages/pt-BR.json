@@ -29,7 +29,7 @@
     "inbox": "Caixa de entrada",
     "notifications": "App e avisos",
     "contacts": "Contatos",
-    "pipelines": "Kanban",
+    "pipelines": "Funil de Vendas",
     "movements": "Movimentações",
     "tasks": "Tarefas",
     "broadcasts": "Disparos",
@@ -62,7 +62,7 @@
     "inbox": "Caixa de entrada",
     "notifications": "App e avisos",
     "contacts": "Contatos",
-    "pipelines": "Kanban",
+    "pipelines": "Funil de Vendas",
     "movements": "Movimentações",
     "tasks": "Tarefas",
     "broadcasts": "Disparos",
@@ -664,7 +664,20 @@
       "searchLeadsPlaceholder": "Buscar por nome, telefone ou e-mail...",
       "filterTags": "Etiquetas",
       "allTags": "Todas as etiquetas",
+      "listView": "Ver lista",
+      "boardView": "Ver quadro",
       "clearFilters": "Limpar filtros"
+    },
+    "list": {
+      "viewLabel": "Leads em lista",
+      "addDeal": "Adicionar negócio",
+      "noContact": "Sem contato",
+      "unassigned": "Sem responsável",
+      "openLead": "Abrir conversa de {name}",
+      "moveLead": "Mover {name} para outra etapa",
+      "enteredAt": "Nesta etapa desde {date}",
+      "createdAt": "Data de criação do lead",
+      "emptyStage": "Nenhum lead nesta etapa."
     },
     "board": {
       "dropDealHere": "Faça uma negócio aqui",

@@ -14,6 +14,7 @@ import type {
   Tag,
 } from '@/types';
 import { PipelineBoard } from '@/components/pipelines/pipeline-board';
+import { PipelineList } from '@/components/pipelines/pipeline-list';
 import { PipelineSettings } from '@/components/pipelines/pipeline-settings';
 import { DealForm } from '@/components/pipelines/deal-form';
 import { LeadChatPanel } from '@/components/pipelines/lead-chat-panel';
@@ -56,6 +57,8 @@ import {
 import {
   CalendarDays,
   ListTodo,
+  LayoutGrid,
+  List,
   Video,
   ChevronRight,
   Filter,
@@ -197,7 +200,7 @@ export default function PipelinesPage() {
   const locale = useLocale();
   const supabase = createClient();
   const canEditSettings = useCan('edit-settings');
-  const { accountId, user, profile, accountRole } = useAuth();
+  const { accountId, user, profile, accountRole, defaultCurrency } = useAuth();
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>('');
@@ -217,6 +220,11 @@ export default function PipelinesPage() {
   const [customFieldId, setCustomFieldId] = useState('');
   const [customFieldValue, setCustomFieldValue] = useState('');
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+
+  function toggleViewMode() {
+    setViewMode((current) => (current === 'board' ? 'list' : 'board'));
+  }
 
   useEffect(() => {
     // A move history belongs to the selected pipeline and must not leak when
@@ -242,7 +250,9 @@ export default function PipelinesPage() {
   const [quickNote, setQuickNote] = useState('');
   const [savingQuickNote, setSavingQuickNote] = useState(false);
   const [taskDeal, setTaskDeal] = useState<Deal | null>(null);
-  const [scheduleChoiceDeal, setScheduleChoiceDeal] = useState<Deal | null>(null);
+  const [scheduleChoiceDeal, setScheduleChoiceDeal] = useState<Deal | null>(
+    null
+  );
   const [googleEventDeal, setGoogleEventDeal] = useState<Deal | null>(null);
   const [newTagDeal, setNewTagDeal] = useState<Deal | null>(null);
   const [newTagName, setNewTagName] = useState('');
@@ -1106,7 +1116,7 @@ export default function PipelinesPage() {
   return (
     <div className="relative space-y-6">
       {/* Header */}
-      <div className="flex flex-nowrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           {/* Pipeline selector dropdown */}
           <DropdownMenu>
@@ -1165,6 +1175,25 @@ export default function PipelinesPage() {
 
         <div className="ml-auto flex items-center gap-2">
           {selectedPipeline && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={toggleViewMode}
+              aria-label={viewMode === 'board' ? t('listView') : t('boardView')}
+              title={viewMode === 'board' ? t('listView') : t('boardView')}
+              className="border-border bg-card text-foreground hover:bg-muted h-10 shrink-0 gap-1.5 px-2 sm:px-3"
+            >
+              {viewMode === 'board' ? (
+                <List className="size-4" />
+              ) : (
+                <LayoutGrid className="size-4" />
+              )}
+              <span className="hidden sm:inline">
+                {viewMode === 'board' ? t('listView') : t('boardView')}
+              </span>
+            </Button>
+          )}
+          {selectedPipeline && (
             <GatedButton
               variant="outline"
               canAct={canEditSettings}
@@ -1187,7 +1216,7 @@ export default function PipelinesPage() {
 
       {/* Board */}
       {pipelines.length > 0 && (
-        <div className="flex flex-row items-center gap-2 lg:absolute lg:top-0 lg:right-[216px] lg:left-[184px]">
+        <div className="flex flex-row items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
@@ -1434,27 +1463,38 @@ export default function PipelinesPage() {
               </Button>
             </div>
           )}
-          <PipelineBoard
-            stages={stages}
-            deals={filteredDeals}
-            onDealMoved={handleDealMoved}
-            onRenameStage={handleRenameStage}
-            onAddDeal={handleAddDeal}
-            onEditDeal={setChatDeal}
-            members={members}
-            onValueChange={handleQuickValue}
-            onStatusChange={handleQuickStatus}
-            onAddNote={(deal) => setQuickNoteDeal(deal)}
-            onScheduleTask={(deal) => setScheduleChoiceDeal(deal)}
-            onAssign={handleQuickAssign}
-            tags={tags}
-            onToggleTag={handleToggleTag}
-            onCreateTag={(deal) => {
-              setNewTagName('');
-              setNewTagDeal(deal);
-            }}
-            cardLayout={selectedCardLayout}
-          />
+          {viewMode === 'board' ? (
+            <PipelineBoard
+              stages={stages}
+              deals={filteredDeals}
+              onDealMoved={handleDealMoved}
+              onRenameStage={handleRenameStage}
+              onAddDeal={handleAddDeal}
+              onEditDeal={setChatDeal}
+              members={members}
+              onValueChange={handleQuickValue}
+              onStatusChange={handleQuickStatus}
+              onAddNote={(deal) => setQuickNoteDeal(deal)}
+              onScheduleTask={(deal) => setScheduleChoiceDeal(deal)}
+              onAssign={handleQuickAssign}
+              tags={tags}
+              onToggleTag={handleToggleTag}
+              onCreateTag={(deal) => {
+                setNewTagName('');
+                setNewTagDeal(deal);
+              }}
+              cardLayout={selectedCardLayout}
+            />
+          ) : (
+            <PipelineList
+              stages={stages}
+              deals={filteredDeals}
+              currency={defaultCurrency}
+              onAddDeal={handleAddDeal}
+              onEditDeal={setChatDeal}
+              onDealMoved={handleDealMoved}
+            />
+          )}
         </div>
       )}
 
@@ -1755,29 +1795,74 @@ export default function PipelinesPage() {
         onSaved={refreshDeals}
       />
 
-      <Dialog open={Boolean(scheduleChoiceDeal)} onOpenChange={(open) => { if (!open) setScheduleChoiceDeal(null); }}>
+      <Dialog
+        open={Boolean(scheduleChoiceDeal)}
+        onOpenChange={(open) => {
+          if (!open) setScheduleChoiceDeal(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>O que deseja agendar?</DialogTitle>
-            <DialogDescription>Escolha o próximo passo para {scheduleChoiceDeal?.contact?.name || scheduleChoiceDeal?.title || 'este contato'}.</DialogDescription>
+            <DialogDescription>
+              Escolha o próximo passo para{' '}
+              {scheduleChoiceDeal?.contact?.name ||
+                scheduleChoiceDeal?.title ||
+                'este contato'}
+              .
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
-            <button type="button" className="group flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-primary" onClick={() => { setTaskDeal(scheduleChoiceDeal); setScheduleChoiceDeal(null); }}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ListTodo className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Tarefa no CRM</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Lembrete ou atividade vinculada a este lead.</span></span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            <button
+              type="button"
+              className="group hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-primary flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors"
+              onClick={() => {
+                setTaskDeal(scheduleChoiceDeal);
+                setScheduleChoiceDeal(null);
+              }}
+            >
+              <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                <ListTodo className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">
+                  Tarefa no CRM
+                </span>
+                <span className="text-muted-foreground mt-1 block text-xs leading-relaxed">
+                  Lembrete ou atividade vinculada a este lead.
+                </span>
+              </span>
+              <ChevronRight className="text-muted-foreground size-4 shrink-0" />
             </button>
-            <button type="button" className="group flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-sky-500/30 hover:bg-sky-500/5 focus-visible:outline-primary" onClick={() => { setGoogleEventDeal(scheduleChoiceDeal); setScheduleChoiceDeal(null); }}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400"><Video className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Evento no Google / Meet</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Reunião, visita ou videochamada no Google Agenda.</span></span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            <button
+              type="button"
+              className="group focus-visible:outline-primary flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-sky-500/30 hover:bg-sky-500/5"
+              onClick={() => {
+                setGoogleEventDeal(scheduleChoiceDeal);
+                setScheduleChoiceDeal(null);
+              }}
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <Video className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">
+                  Evento no Google / Meet
+                </span>
+                <span className="text-muted-foreground mt-1 block text-xs leading-relaxed">
+                  Reunião, visita ou videochamada no Google Agenda.
+                </span>
+              </span>
+              <ChevronRight className="text-muted-foreground size-4 shrink-0" />
             </button>
           </div>
         </DialogContent>
       </Dialog>
       <CalendarEventForm
         open={Boolean(googleEventDeal)}
-        onOpenChange={(open) => { if (!open) setGoogleEventDeal(null); }}
+        onOpenChange={(open) => {
+          if (!open) setGoogleEventDeal(null);
+        }}
         contactId={googleEventDeal?.contact_id || undefined}
         contactName={googleEventDeal?.contact?.name || googleEventDeal?.title}
       />

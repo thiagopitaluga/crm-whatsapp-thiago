@@ -29,7 +29,7 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
-    "pipelines": "Kanban",
+    "pipelines": "Sales Pipeline",
     "movements": "Movements",
     "tasks": "Tasks",
     "broadcasts": "Broadcasts",
@@ -62,7 +62,7 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
-    "pipelines": "Kanban",
+    "pipelines": "Sales Pipeline",
     "movements": "Movements",
     "tasks": "Tasks",
     "broadcasts": "Broadcasts",
@@ -664,7 +664,20 @@
       "searchLeadsPlaceholder": "Search by name, phone, or email...",
       "filterTags": "Tags",
       "allTags": "All tags",
+      "listView": "List view",
+      "boardView": "Board view",
       "clearFilters": "Clear filters"
+    },
+    "list": {
+      "viewLabel": "Leads in list view",
+      "addDeal": "Add deal",
+      "noContact": "No contact",
+      "unassigned": "Unassigned",
+      "openLead": "Open conversation with {name}",
+      "moveLead": "Move {name} to another stage",
+      "enteredAt": "In this stage since {date}",
+      "createdAt": "Lead creation date",
+      "emptyStage": "No leads in this stage."
     },
     "board": {
       "dropDealHere": "Drop a deal here",
