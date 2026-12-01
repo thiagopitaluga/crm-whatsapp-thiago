@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
 import { ContactError } from '@/lib/api/v1/contacts';
+import { dispatchIngestedWhatsAppAutomations } from '@/lib/automations/inbound-dispatch';
 import {
   ingestExternalWhatsAppMessage,
   type ExternalMessageContentType,
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
         mediaType,
         createdAt: messageCreatedAt,
       });
+      await dispatchIngestedWhatsAppAutomations(supabase, accountId, result, direction, contentText);
       return NextResponse.json({
         stored: Boolean(result),
         contact_id: result?.contactId ?? null,

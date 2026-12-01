@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply';
-import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { dispatchIngestedWhatsAppAutomations } from '@/lib/automations/inbound-dispatch';
 import {
   ingestExternalWhatsAppMessage,
   type ExternalMessageContentType,
@@ -240,33 +240,10 @@ export async function POST(request: Request) {
         }
         // Dispatch only after the idempotent insert. Evolution retries must
         // never execute a rule twice for the same inbound message.
-        const context = {
-          conversation_id: ingested.conversationId,
-          message_text: content.text,
-          interactive_reply_id: extractInteractiveReplyId(message) ?? undefined,
-        };
-        const { count: inboundCount, error: countError } = await supabaseAdmin()
-          .from('messages')
-          .select('id', { count: 'exact', head: true })
-          .eq('conversation_id', ingested.conversationId)
-          .eq('sender_type', 'customer');
-        if (countError)
-          console.error('[evolution-webhook] first inbound check failed:', countError);
-        const triggers = [
-          ...(ingested.contactCreated ? ['new_contact_created'] as const : []),
-          ...(!countError && inboundCount === 1 ? ['first_inbound_message'] as const : []),
-          'new_message_received',
-          'keyword_match',
-          ...(context.interactive_reply_id ? ['interactive_reply'] as const : []),
-        ] as const;
-        for (const triggerType of triggers) {
-          await runAutomationsForTrigger({
-            accountId,
-            triggerType,
-            contactId: ingested.contactId,
-            context,
-          });
-        }
+        await dispatchIngestedWhatsAppAutomations(
+          supabaseAdmin(), accountId, ingested, 'inbound', content.text,
+          extractInteractiveReplyId(message)
+        );
       }
       if (
         key?.fromMe !== true &&

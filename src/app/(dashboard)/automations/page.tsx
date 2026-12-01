@@ -16,6 +16,7 @@ import {
   Users,
   PhoneCall,
   Loader2,
+  FlaskConical,
 } from "lucide-react"
 
 import { useAuth } from "@/hooks/use-auth"
@@ -68,6 +69,31 @@ export default function AutomationsPage() {
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Automation | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [testing, setTesting] = useState<Automation | null>(null)
+  const [testText, setTestText] = useState("")
+  const [testReplyId, setTestReplyId] = useState("")
+  const [testResult, setTestResult] = useState<{
+    matches: boolean; configured: boolean; active: boolean
+    issues: { path: string; message: string }[]
+    steps: { number: number; type: string; text: string | null }[]
+  } | null>(null)
+  const [testBusy, setTestBusy] = useState(false)
+
+  async function runTest() {
+    if (!testing) return
+    setTestBusy(true)
+    try {
+      const response = await fetch(`/api/automations/${testing.id}/test`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message_text: testText, interactive_reply_id: testReplyId }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error ?? "Falha ao testar automação")
+      setTestResult(data)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Falha ao testar automação")
+    } finally { setTestBusy(false) }
+  }
 
   const load = useCallback(async () => {
     if (!accountId) return
@@ -228,6 +254,7 @@ export default function AutomationsPage() {
               onEdit={() => router.push(`/automations/${a.id}/edit`)}
               onDuplicate={() => duplicate(a)}
               onLogs={() => router.push(`/automations/${a.id}/logs`)}
+              onTest={() => { setTesting(a); setTestResult(null); setTestText(""); setTestReplyId("") }}
               onDelete={() => setPendingDelete(a)}
               t={t}
               locale={locale}
@@ -263,6 +290,31 @@ export default function AutomationsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={!!testing} onOpenChange={(open) => { if (!open) setTesting(null) }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Testar automação: {testing?.name}</DialogTitle>
+            <DialogDescription>Simule um evento para conferir o gatilho e as etapas. Nenhuma mensagem será enviada.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {testing?.trigger_type === "keyword_match" && <label className="block text-sm">Mensagem de exemplo
+              <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={testText} onChange={(event) => setTestText(event.target.value)} placeholder="Ex.: Quero saber o preço" />
+            </label>}
+            {testing?.trigger_type === "interactive_reply" && <label className="block text-sm">ID do botão ou item da lista
+              <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={testReplyId} onChange={(event) => setTestReplyId(event.target.value)} placeholder="ID configurado no botão" />
+            </label>}
+            <Button onClick={runTest} disabled={testBusy}><FlaskConical className="h-4 w-4" />{testBusy ? "Testando..." : "Executar teste"}</Button>
+            {testResult && <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
+              <p className="font-semibold">{!testResult.configured ? "Configuração incompleta" : testResult.matches ? "Gatilho reconhecido" : "Gatilho não corresponde ao exemplo"}</p>
+              {!testResult.active && <p>Esta automação está pausada e não executará eventos reais.</p>}
+              {testResult.issues.map((issue, index) => <p key={index} className="text-destructive">{issue.path}: {issue.message}</p>)}
+              <p className="font-medium">Etapas previstas</p>
+              {testResult.steps.map((step) => <p key={step.number}>{step.number}. {step.type}{step.text ? ` — ${step.text}` : ""}</p>)}
+              <p className="text-xs text-muted-foreground">Simulação sem envio e sem alteração de contatos. Para validar a entrega, confira uma execução real em Histórico.</p>
+            </div>}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -273,6 +325,7 @@ function AutomationCard({
   onEdit,
   onDuplicate,
   onLogs,
+  onTest,
   onDelete,
   t,
   locale,
@@ -282,6 +335,7 @@ function AutomationCard({
   onEdit: () => void
   onDuplicate: () => void
   onLogs: () => void
+  onTest: () => void
   onDelete: () => void
   t: ReturnType<typeof useTranslations>
   locale: string
@@ -357,6 +411,7 @@ function AutomationCard({
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={onTest}><FlaskConical className="h-4 w-4" />Testar automação</DropdownMenuItem>
               <DropdownMenuItem onClick={onEdit}>
                 <Pencil className="h-4 w-4" />
                 {t("edit")}

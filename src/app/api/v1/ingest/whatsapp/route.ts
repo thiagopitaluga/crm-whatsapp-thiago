@@ -1,6 +1,7 @@
 import { requireApiKey } from '@/lib/auth/api-context';
 import { fail, ok, toApiErrorResponse } from '@/lib/api/v1/respond';
 import { ContactError } from '@/lib/api/v1/contacts';
+import { dispatchIngestedWhatsAppAutomations } from '@/lib/automations/inbound-dispatch';
 import {
   ingestExternalWhatsAppMessage,
   type ExternalMessageContentType,
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
           createdAt: messageCreatedAt,
         }
       );
+      await dispatchIngestedWhatsAppAutomations(ctx.supabase, ctx.accountId, result, direction, contentText);
       return ok({
         stored: Boolean(result),
         contact_id: result?.contactId ?? null,
