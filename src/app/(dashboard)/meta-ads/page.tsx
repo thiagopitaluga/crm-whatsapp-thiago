@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import MetaConnectionPanel from './connection-panel';
 import {
   ArrowUpRight,
@@ -208,6 +209,10 @@ export default function MetaAdsPage() {
 
   return (
     <main className="min-h-full space-y-6 p-4 pb-12 sm:p-6 lg:p-8">
+      <nav className="flex gap-2" aria-label="Plataformas de anúncios">
+        <span className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm">Meta Ads</span>
+        <Link href="/google-ads" className="rounded-lg border px-4 py-2 text-sm">Google Ads</Link>
+      </nav>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-amber-500 uppercase">

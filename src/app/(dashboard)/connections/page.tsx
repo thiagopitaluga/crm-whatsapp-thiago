@@ -12,6 +12,7 @@ import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { StageIntegrations } from '@/components/pipelines/stage-integrations';
 import { GoogleCalendarIntegration } from '@/components/settings/google-calendar-integration';
+import { GoogleAdsConnectionPanel } from '@/components/google-ads/connection-panel';
 import { InstagramIntegration } from '../instagram/instagram-integration';
 
 type Channel = {
@@ -22,14 +23,28 @@ type Channel = {
   connected: boolean;
   provider: string;
 };
-type Section = 'whatsapp' | 'instagram' | 'google-calendar' | 'integrations' | 'pixel' | 'api';
+type Section =
+  | 'whatsapp'
+  | 'instagram'
+  | 'google-calendar'
+  | 'google-ads'
+  | 'integrations'
+  | 'pixel'
+  | 'api';
 
 export default function ConnectionsPage() {
   const { accountId, canEditSettings } = useAuth();
   const [section, setSection] = useState<Section>('whatsapp');
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'pixel' || tab === 'instagram' || tab === 'integrations' || tab === 'google-calendar') setSection(tab);
+    if (
+      tab === 'pixel' ||
+      tab === 'instagram' ||
+      tab === 'integrations' ||
+      tab === 'google-calendar' ||
+      tab === 'google-ads'
+    )
+      setSection(tab);
   }, []);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [selected, setSelected] = useState('');
@@ -143,6 +158,7 @@ export default function ConnectionsPage() {
             ['whatsapp', 'WhatsApp'],
             ['instagram', 'Instagram'],
             ['google-calendar', 'Google Agenda'],
+            ['google-ads', 'Google Ads'],
             ['integrations', 'Integrações'],
             ['pixel', 'Pixel do Meta'],
             ['api', 'Chaves de API'],
@@ -310,6 +326,7 @@ export default function ConnectionsPage() {
       {section === 'google-calendar' && (
         <GoogleCalendarIntegration key={accountId} canEdit={canEditSettings} />
       )}
+      {section === 'google-ads' && <GoogleAdsConnectionPanel key={accountId} />}
       {section === 'pixel' && <StageIntegrations editable={canEditSettings} />}
       {section === 'api' && <ApiKeysSettings />}
     </div>

@@ -31,6 +31,7 @@ const pageTitles: Record<string, string> = {
   '/broadcasts': 'broadcasts',
   '/groups': 'groups',
   '/meta-ads': 'metaAds',
+  '/google-ads': 'googleAds',
   '/instagram': 'instagram',
   '/automations': 'automations',
   '/settings': 'settings',

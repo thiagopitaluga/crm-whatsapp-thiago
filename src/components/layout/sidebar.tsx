@@ -203,7 +203,10 @@ export function Sidebar({
             {navItems.map((item) => {
               const isActive =
                 pathname === item.href ||
-                (item.href !== '/dashboard' && pathname.startsWith(item.href));
+                (item.href !== '/dashboard' &&
+                  pathname.startsWith(item.href)) ||
+                (item.href === '/meta-ads' &&
+                  pathname.startsWith('/google-ads'));
 
               const showUnreadDot =
                 item.href === '/inbox' && totalUnread > 0 && !isActive;
