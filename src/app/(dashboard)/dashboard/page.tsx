@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/hooks/use-auth'
 import { formatCurrency } from '@/lib/currency'
 import {
+  CalendarDays,
   MessageSquare,
   UserPlus,
   DollarSign,
@@ -36,12 +37,13 @@ import { PipelineDonut } from '@/components/dashboard/pipeline-donut'
 import { ResponseTimeChart } from '@/components/dashboard/response-time-chart'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 type RangeDays = 7 | 30 | 90
 
 export default function DashboardPage() {
   const t = useTranslations('Dashboard.page')
+  const locale = useLocale()
   const { defaultCurrency, accountId } = useAuth()
   const [metrics, setMetrics] = useState<MetricsBundle | null>(null)
   const [metricsLoading, setMetricsLoading] = useState(true)
@@ -124,19 +126,18 @@ export default function DashboardPage() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-[100rem] space-y-5">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('description')}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <h1 className="crm-page-title">{t('title')}</h1>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CalendarDays className="size-4" aria-hidden />
+          {new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
         </p>
       </div>
 
-      <MyDay key={accountId} />
-
       {/* Metric cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4">
         {metricsLoading || !metrics ? (
           Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
         ) : (
@@ -193,8 +194,9 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick actions */}
-      <SellerPerformance key={accountId} />
+      <MyDay key={`day-${accountId}`} />
       <QuickActions />
+      <SellerPerformance key={`sellers-${accountId}`} />
 
       {/* Charts row */}
       {/* items-stretch (the grid default) stretches the two columns to

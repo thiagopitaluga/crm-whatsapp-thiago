@@ -59,6 +59,12 @@
     "menuSignOut": "Sign out"
   },
   "Header": {
+    "connections": "Connections",
+    "aiAgents": "AI Agents",
+    "flows": "Flows",
+    "subscription": "Subscription",
+    "subscriptions": "Subscriptions",
+    "administration": "Administration",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "notifications": "Notifications",
@@ -82,6 +88,8 @@
     "menuSignOut": "Sign out"
   },
   "ModeToggle": {
+    "light": "light",
+    "dark": "dark",
     "switchMode": "Switch to {mode} mode"
   },
   "LanguageToggle": {
@@ -97,8 +105,16 @@
     "retry": "Retry"
   },
   "Dashboard": {
+    "myDay": {
+      "title": "My day",
+      "tasks": "My tasks due by today",
+      "unread": "My unread conversations",
+      "hot": "My hot deals",
+      "error": "Your priorities could not be loaded.",
+      "retry": "Try again"
+    },
     "page": {
-      "title": "Dashboard",
+      "title": "Overview",
       "description": "Live analytics across conversations, contacts, deals, broadcasts, and automations.",
       "activeConversations": "Active Conversations",
       "newContactsToday": "New Contacts Today",

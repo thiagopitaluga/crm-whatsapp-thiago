@@ -100,7 +100,7 @@ export default async function PlatformBillingPage({
         <Link href="/thiago" className="text-primary text-sm hover:underline">
           Voltar à administração
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">Assinaturas</h1>
+        <h1 className="crm-page-title mt-2">Assinaturas</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Cadastro manual de planos e assinaturas por empresa.
         </p>

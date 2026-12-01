@@ -11,8 +11,33 @@ export async function GET(request: Request) {
   try {
     const ctx = await requireRole('viewer');
     const db = supabaseAdmin();
-    const id = new URL(request.url).searchParams.get('conversation');
-    const cached = new URL(request.url).searchParams.get('cached') === '1';
+    const params = new URL(request.url).searchParams;
+    if (params.get('summary') === 'assigned-unread') {
+      // read_at belongs to the thread. Its newest inbound message determines unread status.
+      let count = 0;
+      const pageSize = 250;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await db.from('instagram_conversations')
+          .select('id,read_at,instagram_messages(created_at)')
+          .eq('account_id', ctx.accountId)
+          .eq('assigned_agent_id', ctx.userId)
+          .neq('status', 'closed')
+          .eq('instagram_messages.direction', 'inbound')
+          .order('id')
+          .order('created_at', { referencedTable: 'instagram_messages', ascending: false })
+          .limit(1, { referencedTable: 'instagram_messages' })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        for (const row of data ?? []) {
+          const latest = row.instagram_messages[0]?.created_at;
+          if (latest && (!row.read_at || Date.parse(latest) > Date.parse(row.read_at))) count++;
+        }
+        if ((data?.length ?? 0) < pageSize) break;
+      }
+      return NextResponse.json({ count }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    const id = params.get('conversation');
+    const cached = params.get('cached') === '1';
     let syncWarning: string | null = null;
     if (!cached && (!id || /^[0-9a-f-]{36}$/i.test(id))) {
       const channels = await readInstagramChannels(db, ctx.accountId);

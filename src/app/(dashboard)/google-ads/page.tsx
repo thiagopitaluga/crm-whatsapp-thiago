@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChartNoAxesCombined, RefreshCw } from 'lucide-react';
+import { AdPlatformNav } from '@/components/layout/ad-platform-nav';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GoogleAdsConnectionPanel } from '@/components/google-ads/connection-panel';
 
@@ -127,13 +127,11 @@ export default function GoogleAdsPage() {
       ]
     : [];
   return (
-    <main className="min-h-full space-y-6 p-4 pb-12 sm:p-6 lg:p-8">
+    <div className="mx-auto min-h-full w-full max-w-[100rem] space-y-5 pb-8">
+      <AdPlatformNav current="google" />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-primary flex items-center gap-2 text-xs font-semibold tracking-widest uppercase">
-            <ChartNoAxesCombined className="size-4" /> Inteligência de aquisição
-          </div>
-          <h1 className="mt-2 text-2xl font-bold">Google Ads</h1>
+          <h1 className="crm-page-title">Google Ads</h1>
           <p className="text-muted-foreground text-sm">
             Desempenho oficial das contas de anúncios conectadas a este CRM.
           </p>
@@ -143,14 +141,6 @@ export default function GoogleAdsPage() {
           Atualizar painel
         </Button>
       </div>
-      <nav className="flex gap-2" aria-label="Plataformas de anúncios">
-        <Link href="/meta-ads" className="rounded-lg border px-4 py-2 text-sm">
-          Meta Ads
-        </Link>
-        <span className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm">
-          Google Ads
-        </span>
-      </nav>
       <GoogleAdsConnectionPanel onChanged={reload} />
       {error && (
         <p
@@ -203,7 +193,7 @@ export default function GoogleAdsPage() {
           {cards.map(([label, value]) => (
             <article key={label} className="bg-card rounded-xl border p-4">
               <p className="text-muted-foreground text-sm">{label}</p>
-              <p className="mt-2 text-2xl font-semibold">{value}</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
             </article>
           ))}
         </div>
@@ -288,6 +278,6 @@ export default function GoogleAdsPage() {
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

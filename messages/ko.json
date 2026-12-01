@@ -59,6 +59,12 @@
     "menuSignOut": "로그아웃"
   },
   "Header": {
+    "connections": "연결",
+    "aiAgents": "AI 에이전트",
+    "flows": "플로우",
+    "subscription": "구독",
+    "subscriptions": "구독 관리",
+    "administration": "관리",
     "dashboard": "대시보드",
     "inbox": "인박스",
     "notifications": "알림",
@@ -82,6 +88,8 @@
     "menuSignOut": "로그아웃"
   },
   "ModeToggle": {
+    "light": "라이트",
+    "dark": "다크",
     "switchMode": "{mode} 모드로 전환"
   },
   "LanguageToggle": {
@@ -97,8 +105,16 @@
     "retry": "다시 시도"
   },
   "Dashboard": {
+    "myDay": {
+      "title": "내 하루",
+      "tasks": "오늘까지의 내 작업",
+      "unread": "읽지 않은 내 대화",
+      "hot": "내 관심도 높은 거래",
+      "error": "우선순위를 불러올 수 없습니다.",
+      "retry": "다시 시도"
+    },
     "page": {
-      "title": "대시보드",
+      "title": "개요",
       "description": "대화, 연락처, 딜, 브로드캐스트, 자동화 전반의 실시간 분석입니다.",
       "activeConversations": "진행 중인 대화",
       "newContactsToday": "오늘의 신규 연락처",
@@ -624,6 +640,7 @@
   },
   "Pipelines": {
     "page": {
+      "editPipeline": "파이프라인 편집",
       "selectPipeline": "파이프라인 선택",
       "noPipelinesYet": "아직 파이프라인이 없습니다",
       "managePipelines": "파이프라인 관리",

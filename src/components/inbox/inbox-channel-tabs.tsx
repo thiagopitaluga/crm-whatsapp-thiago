@@ -113,7 +113,7 @@ export function InboxChannelTabs({
     <div
       role="group"
       aria-label="Canais da caixa de entrada"
-      className="bg-muted flex w-full gap-1 rounded-lg p-1"
+      className="grid w-full grid-cols-4 gap-1 rounded-xl border bg-card-2 p-1"
     >
       {(
         [
@@ -131,9 +131,9 @@ export function InboxChannelTabs({
           aria-pressed={value === key}
           onClick={() => onChange(key)}
           className={cn(
-            'flex flex-1 items-center justify-center rounded-md p-2 transition-colors',
+            'flex min-h-10 min-w-0 items-center justify-center rounded-lg px-1.5 py-2 transition-colors',
             value === key
-              ? 'bg-primary text-primary-foreground'
+              ? 'bg-card text-brand-ink shadow-xs ring-1 ring-border'
               : 'text-muted-foreground hover:bg-background'
           )}
         >
@@ -145,7 +145,7 @@ export function InboxChannelTabs({
                 pending[key] > 0 && (
                   <span
                     aria-label={`${pending[key]} mensagens aguardando resposta`}
-                    className="ring-background absolute -top-2 -right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] leading-none font-semibold text-white ring-2"
+                    className="ring-background absolute -top-1.5 -right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] leading-none font-semibold text-white ring-2"
                   >
                     {pending[key] > 99 ? '99+' : pending[key]}
                   </span>

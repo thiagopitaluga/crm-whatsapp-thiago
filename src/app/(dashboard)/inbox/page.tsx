@@ -835,7 +835,7 @@ function InboxPageInner() {
 
   if (isAgent && inboxAllowed !== true) {
     return (
-      <div className="-m-4 flex h-[calc(100vh-3.5rem)] items-center justify-center p-6 text-center sm:-m-6">
+      <div className="-m-4 flex h-[calc(100dvh-3.5rem)] items-center justify-center p-6 text-center sm:-m-6">
         <p className="text-muted-foreground max-w-sm text-sm">
           {inboxAllowed === false
             ? 'O administrador desativou seu acesso às conversas e mensagens da caixa de entrada. Seus contatos atribuídos continuam disponíveis em Contatos e Kanban.'
@@ -849,7 +849,7 @@ function InboxPageInner() {
     return <GroupInbox key={accountId} onChannelChange={changeChannel} />;
 
   return (
-    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden sm:-m-6">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false &&

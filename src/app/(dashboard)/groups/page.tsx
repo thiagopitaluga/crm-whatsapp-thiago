@@ -429,7 +429,7 @@ export default function GroupsPage() {
       </header>
       <nav
         aria-label="Seções de grupos"
-        className="bg-card grid grid-cols-2 gap-2 rounded-2xl border p-2 sm:grid-cols-3 lg:grid-cols-5"
+        className="crm-section-nav"
       >
         {(
           [
@@ -451,12 +451,7 @@ export default function GroupsPage() {
             }
             aria-current={activeTab === id ? 'page' : undefined}
             onClick={() => setActiveTab(id)}
-            className={
-              'flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl border px-3 text-left text-xs font-semibold transition-colors disabled:opacity-40 sm:text-sm ' +
-              (activeTab === id
-                ? 'border-primary/25 bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-muted/50 border-transparent')
-            }
+            className="crm-section-link disabled:opacity-40"
           >
             <Icon className="size-5 shrink-0" />
             {title}

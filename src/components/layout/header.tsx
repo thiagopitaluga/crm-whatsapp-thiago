@@ -35,12 +35,18 @@ const pageTitles: Record<string, string> = {
   '/instagram': 'instagram',
   '/automations': 'automations',
   '/settings': 'settings',
+  '/connections': 'connections',
+  '/agents': 'aiAgents',
+  '/flows': 'flows',
+  '/assinatura': 'subscription',
+  '/thiago/assinaturas': 'subscriptions',
+  '/thiago': 'administration',
 };
 
 function getPageTitleKey(pathname: string): string {
   if (pageTitles[pathname]) return pageTitles[pathname];
   const match = Object.entries(pageTitles).find(([path]) =>
-    pathname.startsWith(path)
+    pathname.startsWith(path + '/')
   );
   return match ? match[1] : 'dashboard';
 }
@@ -58,6 +64,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const pathname = usePathname();
   const { profile, account, accounts, switchAccount, signOut } = useAuth();
   const titleKey = getPageTitleKey(pathname);
+  const Title = ['/inbox', '/pipelines', '/instagram'].includes(pathname) ? 'h1' : 'div';
 
   const initial =
     profile?.full_name?.charAt(0)?.toUpperCase() ??
@@ -65,7 +72,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     'U';
 
   return (
-    <header className="border-border bg-background flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 lg:px-6">
+    <header className="border-border bg-card flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         {/* Hamburger — mobile only. 44×44 hit target per Apple HIG. */}
         <button
@@ -76,18 +83,18 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="text-foreground truncate text-base font-semibold sm:text-lg">
+        <Title className="text-foreground truncate text-base font-semibold tracking-tight sm:text-lg">
           {t(titleKey as string)}
-        </h1>
+        </Title>
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <ModeToggle />
         <LanguageToggle />
 
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="hover:bg-muted/70 focus:bg-muted/70 data-popup-open:bg-muted/70 flex items-center gap-2 rounded-md px-1 py-1 transition-colors focus:outline-none sm:gap-3 sm:pr-3 sm:pl-1"
+            className="hover:bg-muted/70 focus:bg-muted/70 data-popup-open:bg-muted/70 flex items-center gap-2 rounded-full px-1 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:pr-3 sm:pl-1"
             aria-label={t('openAccountMenu')}
           >
             <Avatar className="size-8">
@@ -101,7 +108,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                 {initial}
               </AvatarFallback>
             </Avatar>
-            <span className="text-foreground hidden text-sm font-medium sm:inline">
+            <span className="text-foreground hidden max-w-44 truncate text-sm font-medium sm:inline">
               {profile?.full_name ?? t('defaultUser')}
             </span>
           </DropdownMenuTrigger>

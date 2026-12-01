@@ -96,7 +96,7 @@ export default function AgentsPage() {
     <div>
       <div className="flex items-center gap-2">
         <Bot className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Agentes de IA</h1>
+        <h1 className="crm-page-title">Agentes de IA</h1>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         Configure identidade, atendimento, canais e aprendizado do agente em áreas separadas.
@@ -108,7 +108,7 @@ export default function AgentsPage() {
           <p className="text-xs text-muted-foreground">Selecione um perfil para editar</p>
         </div>
         <Select value={selectedAgentId} onValueChange={(value) => setSelectedAgentId(value ?? '')}>
-          <SelectTrigger className="min-w-52 flex-1 sm:flex-none"><SelectValue placeholder="Selecione um agente" /></SelectTrigger>
+          <SelectTrigger className="w-full min-w-0 flex-1 basis-48 sm:max-w-72"><SelectValue placeholder="Selecione um agente" /></SelectTrigger>
           <SelectContent>
             {agents.map((agent) => <SelectItem key={agent.id} value={agent.id}>{agent.name}{agent.is_default ? ' · padrão' : ''}</SelectItem>)}
           </SelectContent>
@@ -126,18 +126,18 @@ export default function AgentsPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
-        <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-x-5 gap-y-1 rounded-none border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto">
+        <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-x-1 gap-y-1 rounded-none border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto">
           {configTabs.map(({ id, label, icon: Icon }) => (
-            <TabsTrigger key={id} value={id} className="h-auto flex-none rounded-none px-1.5 py-3 text-sm data-[state=active]:text-primary after:bg-primary">
-              <Icon className="mr-1.5 h-4 w-4" />{label}
+            <TabsTrigger key={id} value={id} className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary">
+              <Icon className="h-4 w-4" />{label}
             </TabsTrigger>
           ))}
-          <TabsTrigger value="suggestions" className="h-auto flex-none rounded-none px-1.5 py-3 text-sm data-[state=active]:text-primary after:bg-primary">
-            <Lightbulb className="mr-1.5 h-4 w-4" />Sugestões
+          <TabsTrigger value="suggestions" className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary">
+            <Lightbulb className="h-4 w-4" />Sugestões
           </TabsTrigger>
           {canViewUsage && (
-            <TabsTrigger value="usage" className="h-auto flex-none rounded-none px-1.5 py-3 text-sm data-[state=active]:text-primary after:bg-primary">
-              <BarChart3 className="mr-1.5 h-4 w-4" />Uso
+            <TabsTrigger value="usage" className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary">
+              <BarChart3 className="h-4 w-4" />Uso
             </TabsTrigger>
           )}
         </TabsList>

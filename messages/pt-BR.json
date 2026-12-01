@@ -59,6 +59,12 @@
     "menuSignOut": "Sair"
   },
   "Header": {
+    "connections": "Conexões",
+    "aiAgents": "Agentes de IA",
+    "flows": "Fluxos",
+    "subscription": "Assinatura",
+    "subscriptions": "Assinaturas",
+    "administration": "Administração",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
     "notifications": "App e avisos",
@@ -82,7 +88,9 @@
     "menuSignOut": "Sair"
   },
   "ModeToggle": {
-    "switchMode": "Mudar para {mode} "
+    "light": "claro",
+    "dark": "escuro",
+    "switchMode": "Mudar para o tema {mode}"
   },
   "LanguageToggle": {
     "menuLabel": "Alterar idioma",
@@ -97,8 +105,16 @@
     "retry": "Tentar novamente"
   },
   "Dashboard": {
+    "myDay": {
+      "title": "Meu dia",
+      "tasks": "Minhas tarefas até hoje",
+      "unread": "Minhas conversas não lidas",
+      "hot": "Meus negócios quentes",
+      "error": "Não foi possível carregar suas prioridades.",
+      "retry": "Tentar novamente"
+    },
     "page": {
-      "title": "Painel",
+      "title": "Visão geral",
       "description": "Análises ao vivo de conversas, contatos, negócios, disparos e automações.",
       "activeConversations": "Conversas ativas",
       "newContactsToday": "Novos contatos hoje",

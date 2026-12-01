@@ -113,16 +113,16 @@ export function Sidebar({
           'bg-background/70 fixed inset-0 z-30 backdrop-blur-sm transition-opacity lg:hidden',
           open
             ? 'pointer-events-auto opacity-100'
-            : 'pointer-events-none opacity-0'
+            : 'invisible pointer-events-none opacity-0'
         )}
       />
 
       <aside
         className={cn(
           // Mobile: fixed drawer that slides in from the left.
-          'border-border bg-card fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r',
-          'transition-transform duration-200 ease-out will-change-transform',
-          open ? 'translate-x-0' : '-translate-x-full',
+          'border-sidebar-border bg-sidebar fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r',
+          'motion-safe:transition-transform duration-200 ease-out',
+          open ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible',
           // Desktop: static, always visible — reset all the mobile framing.
           collapsed
             ? 'lg:relative lg:z-20 lg:w-16 lg:translate-x-0 lg:transition-[width]'
@@ -204,7 +204,8 @@ export function Sidebar({
               const isActive =
                 pathname === item.href ||
                 (item.href !== '/dashboard' &&
-                  pathname.startsWith(item.href)) ||
+                  pathname.startsWith(item.href + '/')) ||
+                (item.href === '/automations' && pathname.startsWith('/flows')) ||
                 (item.href === '/meta-ads' &&
                   pathname.startsWith('/google-ads'));
 
@@ -219,19 +220,22 @@ export function Sidebar({
                 item.href === '/notifications' && unreadNotifications > 0;
 
               return (
-                <li key={item.href}>
+                <li key={item.href} className={item.href === '/groups' || item.href === '/notifications' ? 'mt-2 border-t border-sidebar-border pt-2' : undefined}>
                   <Link
                     href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={collapsed ? t(item.labelKey) : undefined}
                     className={cn(
                       // Taller on mobile so fingers can hit the row reliably (≥44px).
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2',
+                      'relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-9',
+                      collapsed && 'lg:justify-center lg:gap-0 lg:px-0',
                       isActive
-                        ? 'bg-primary/10 text-primary'
+                        ? 'bg-primary-soft text-brand-ink font-semibold before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-r-full before:bg-primary'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    <span className={cn('flex-1', collapsed && 'lg:hidden')}>
+                    <span className={cn('min-w-0 flex-1', collapsed && 'lg:sr-only')}>
                       {t(item.labelKey as string)}
                     </span>
                     {showUnreadDot && (
@@ -239,9 +243,9 @@ export function Sidebar({
                         aria-label={t('unreadConversations', {
                           count: totalUnread,
                         })}
-                        className="relative flex h-2 w-2"
+                        className={cn("relative flex h-2 w-2", collapsed && "lg:absolute lg:right-1 lg:top-1")}
                       >
-                        <span className="bg-primary absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" />
+                        <span className="bg-primary absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full opacity-75" />
                         <span className="bg-primary relative inline-flex h-2 w-2 rounded-full" />
                       </span>
                     )}
@@ -250,7 +254,7 @@ export function Sidebar({
                         aria-label={t('unreadNotifications', {
                           count: unreadNotifications,
                         })}
-                        className="bg-primary text-primary-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
+                        className={cn("bg-primary text-primary-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-semibold", collapsed && "lg:absolute lg:right-0 lg:top-0 lg:h-4 lg:min-w-4")}
                       >
                         {unreadNotifications > 9 ? '9+' : unreadNotifications}
                       </span>
@@ -270,15 +274,18 @@ export function Sidebar({
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={collapsed ? t(item.labelKey) : undefined}
                     className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2',
+                      'relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-9',
+                      collapsed && 'lg:justify-center lg:gap-0 lg:px-0',
                       isActive
-                        ? 'bg-primary/10 text-primary'
+                        ? 'bg-primary-soft text-brand-ink font-semibold before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-r-full before:bg-primary'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    <span className={cn(collapsed && 'lg:hidden')}>
+                    <span className={cn(collapsed && 'lg:sr-only')}>
                       {t(item.labelKey as string)}
                     </span>
                   </Link>
@@ -299,7 +306,7 @@ export function Sidebar({
           <Link
             href="/dashboard"
             className={cn(
-              'text-muted-foreground mb-2 flex items-center gap-2 px-2',
+              'text-muted-foreground flex items-center gap-2 px-2',
               collapsed && 'lg:justify-center lg:px-0'
             )}
             title={collapsed ? 'OrganiZAP' : undefined}

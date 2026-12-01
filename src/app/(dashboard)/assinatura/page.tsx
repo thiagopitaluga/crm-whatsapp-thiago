@@ -50,7 +50,7 @@ export default async function SubscriptionPage({
       <Link href="/settings" className="text-primary text-sm hover:underline">
         Voltar às configurações
       </Link>
-      <h1 className="text-2xl font-bold">Assinatura</h1>
+      <h1 className="crm-page-title">Assinatura</h1>
       <p className="text-muted-foreground text-sm">{account.account.name}</p>
       <section className="bg-card rounded-xl border p-5">
         {error || planResult?.error ? (

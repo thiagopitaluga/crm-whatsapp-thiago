@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   CalendarClock,
   Flame,
@@ -11,11 +12,6 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/lib/supabase/client';
 
-const dateLabel = new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
-
 type Summary = {
   tasks: { id: string; title: string; due_at: string }[];
   due: number;
@@ -24,11 +20,14 @@ type Summary = {
 };
 
 export function MyDay() {
+  const locale = useLocale();
+  const t = useTranslations('Dashboard.myDay');
   const { accountId, profile, user } = useAuth();
   const profileId = profile?.id;
   const userId = user?.id;
   const [data, setData] = useState<Summary | null>(null);
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!accountId || !profileId || !userId) return;
@@ -55,14 +54,12 @@ export function MyDay() {
         .neq('status', 'closed')
         .gt('unread_count', 0)
         .abortSignal(controller.signal),
-      db
-        .from('instagram_conversations')
-        .select('id', { count: 'exact', head: true })
-        .eq('account_id', accountId)
-        .eq('assigned_agent_id', userId)
-        .neq('status', 'closed')
-        .gt('unread_count', 0)
-        .abortSignal(controller.signal),
+      fetch('/api/instagram/conversations?summary=assigned-unread', {
+        signal: controller.signal, cache: 'no-store',
+      }).then(async (response) => {
+        if (!response.ok) throw new Error('Contagem do Instagram indisponível');
+        return (await response.json()) as { count: number };
+      }),
       db
         .from('deals')
         .select('id', { count: 'exact', head: true })
@@ -74,7 +71,7 @@ export function MyDay() {
     ])
       .then(([tasks, whatsapp, instagram, deals]) => {
         if (controller.signal.aborted) return;
-        if (tasks.error || whatsapp.error || instagram.error || deals.error) {
+        if (tasks.error || whatsapp.error || deals.error) {
           setError(true);
           return;
         }
@@ -89,26 +86,26 @@ export function MyDay() {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, [accountId, profileId, userId]);
+  }, [accountId, profileId, userId, attempt]);
 
   if (!profileId || !userId) return null;
 
   const items = [
     {
       href: '/tasks',
-      title: 'Minhas tarefas até hoje',
+      title: t('tasks'),
       value: data?.due,
       Icon: CalendarClock,
     },
     {
       href: '/inbox?assignee=mine&status=unread',
-      title: 'Minhas conversas não lidas',
+      title: t('unread'),
       value: data?.unread,
       Icon: MessageCircle,
     },
     {
       href: '/pipelines',
-      title: 'Meus negócios quentes',
+      title: t('hot'),
       value: data?.hot,
       Icon: Flame,
     },
@@ -117,15 +114,19 @@ export function MyDay() {
   return (
     <section
       aria-labelledby="my-day-heading"
-      className="bg-card space-y-3 rounded-xl border p-4"
+      className="bg-card space-y-3 rounded-xl border p-4 shadow-xs sm:p-5"
     >
       <h2 id="my-day-heading" className="font-semibold">
-        Meu dia
+        {t('title')}
       </h2>
       {error ? (
-        <p role="alert" className="text-muted-foreground text-sm">
-          Não foi possível carregar suas prioridades.
-        </p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">{t('error')}</p>
+          <button type="button" className="min-h-9 rounded-lg border px-3 text-sm font-medium hover:bg-muted"
+            onClick={() => { setError(false); setAttempt((value) => value + 1); }}>
+            {t('retry')}
+          </button>
+        </div>
       ) : (
         <>
           <div className="grid gap-2 sm:grid-cols-3">
@@ -133,9 +134,9 @@ export function MyDay() {
               <Link
                 key={href}
                 href={href}
-                className="hover:bg-muted flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2"
+                className="group flex min-w-0 items-center gap-3 rounded-lg border border-transparent bg-card-2 px-3 py-2.5 transition-colors hover:border-input hover:bg-muted"
               >
-                <Icon className="text-primary size-4 shrink-0" aria-hidden />
+                <Icon className="text-brand-ink size-5 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="text-muted-foreground block text-xs">
                     {title}
@@ -165,7 +166,7 @@ export function MyDay() {
                     dateTime={task.due_at}
                     className="text-muted-foreground text-xs"
                   >
-                    {dateLabel.format(new Date(task.due_at))}
+                    {new Date(task.due_at).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
                   </time>
                 </li>
               ))}

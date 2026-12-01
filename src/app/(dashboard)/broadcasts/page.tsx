@@ -246,7 +246,7 @@ export default function BroadcastsPage() {
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+          <h1 className="crm-page-title">{t('title')}</h1>
         <GatedButton
           canAct={canCreate}
           gateReason="create broadcasts"
@@ -269,12 +269,12 @@ export default function BroadcastsPage() {
           {evolutionCampaigns.map((campaign) => {
             const progress = percent(campaign.sent_count, campaign.total_recipients);
             const status = evolutionStatus(campaign);
-            return <article key={campaign.id} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/50">
+            return <article key={campaign.id} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-sm">
               <button type="button" onClick={() => router.push(`/broadcasts/evolution/${campaign.id}`)}
                 className="group w-full min-w-0 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={`Abrir disparo ${campaign.name}`}>
               <div className="flex min-w-0 items-start justify-between gap-3">
-                <p className="min-w-0 break-words text-sm font-semibold text-foreground">{campaign.name}</p>
+                <p className="min-w-0 break-words text-base leading-snug font-semibold tracking-tight text-foreground">{campaign.name}</p>
                 <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
               </div>
               <span className={`mt-3 inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-xs font-medium ${status.classes}`}>{status.label}</span>

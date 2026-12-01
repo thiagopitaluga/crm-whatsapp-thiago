@@ -929,7 +929,7 @@ export function MessageComposer({
               // wrapping pattern doesn't apply to non-button inputs.
               title={readOnly ? t('readOnlyTitle') : undefined}
               className={cn(
-                'border-border bg-muted text-foreground focus:border-primary/50 min-h-12 w-full resize-none rounded-xl border px-4 py-2.5 text-sm transition-colors outline-none',
+                'border-input bg-card-2 text-foreground focus:border-brand-ink focus:ring-2 focus:ring-primary/20 min-h-12 w-full resize-none rounded-xl border px-3.5 py-2.5 text-base sm:text-sm transition-colors outline-none',
                 readOnly && 'cursor-not-allowed opacity-50'
               )}
             />
@@ -1088,7 +1088,7 @@ function MediaDraftPreview({
               }
             }}
             placeholder={t('addCaption')}
-            className="border-border bg-muted text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 rounded-xl border px-4 py-2.5 text-sm transition-colors outline-none"
+            className="border-border bg-muted text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 rounded-xl border px-3.5 py-2.5 text-base sm:text-sm transition-colors outline-none"
           />
         )}
         <GatedButton

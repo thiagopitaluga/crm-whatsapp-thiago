@@ -100,9 +100,10 @@ export function SellerPerformance() {
           Carregando resultados…
         </p>
       ) : rows.length ? (
-        <div className="overflow-x-auto">
+        <div className="max-w-full">
+          <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[35rem] text-left text-sm">
-            <thead className="text-muted-foreground text-xs">
+            <thead className="bg-card-2 text-muted-foreground text-xs">
               <tr>
                 {[
                   'Responsável',
@@ -146,6 +147,7 @@ export function SellerPerformance() {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="text-muted-foreground mt-2 text-xs">
             Conversão entre negócios encerrados: ganhos ÷ (ganhos + perdidos).
           </p>

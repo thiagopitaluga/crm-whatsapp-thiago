@@ -163,7 +163,7 @@ export function PipelineList({
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] table-auto text-left text-sm">
-          <thead className="bg-muted/20 text-muted-foreground">
+          <thead className="bg-card-2 text-muted-foreground">
             <tr>
               {columns.map(({ key, label }) => (
                 <th

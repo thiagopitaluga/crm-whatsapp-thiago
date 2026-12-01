@@ -939,11 +939,12 @@ function ConversationItem({
     <div
       className={cn(
         'relative',
-        isActive && 'border-primary bg-muted/70 border-l-2'
+        isActive && 'bg-primary-soft before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary'
       )}
     >
       <button
         onClick={handleClick}
+        aria-current={isActive ? 'true' : undefined}
         className={cn(
           'hover:bg-muted/50 flex w-full items-start gap-3 px-3 py-3 pr-11 text-left transition-colors'
         )}

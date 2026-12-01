@@ -994,7 +994,7 @@ export default function ContactsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-foreground text-2xl font-bold">{t('title')}</h1>
+          <h1 className="crm-page-title">{t('title')}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {totalCount > 0
               ? t('subtitle', { count: totalCount })
@@ -1037,7 +1037,7 @@ export default function ContactsPage() {
       {accountId && <DuplicateReview key={accountId} accountId={accountId} onOpen={openDetail} />}
 
       {/* Same filter layout and criteria as the Kanban. */}
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 items-center gap-2">
         <div className="relative min-w-0 flex-1">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
@@ -1048,7 +1048,7 @@ export default function ContactsPage() {
             }}
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchPlaceholder')}
-            className="border-border bg-muted text-foreground h-10 pl-9"
+            className="border-input bg-card text-foreground h-10 pl-9"
           />
         </div>
         <Popover>
@@ -1056,12 +1056,14 @@ export default function ContactsPage() {
             render={
               <button
                 type="button"
-                className="border-border bg-muted text-foreground hover:bg-accent inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium"
+                aria-label={t('filterContacts')}
+                title={t('filterContacts')}
+                className="border-input bg-card text-foreground hover:bg-accent inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium"
               />
             }
           >
             <SlidersHorizontal className="size-4" />
-            {t('filterContacts')}
+            <span className="hidden sm:inline">{t('filterContacts')}</span>
             {activeFilterCount > 0 && (
               <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[11px]">
                 {activeFilterCount}
@@ -1346,7 +1348,7 @@ export default function ContactsPage() {
       )}
 
       {/* Table */}
-      <div className="border-border overflow-x-auto rounded-lg border">
+      <div className="border-border bg-card overflow-hidden rounded-xl border shadow-xs">
         <Table className="min-w-[1100px]">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">

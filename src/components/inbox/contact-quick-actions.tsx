@@ -395,7 +395,7 @@ export function ContactQuickActions({
     }
   }
   const shortcut =
-    'bg-card/95 border-border/70 flex size-9 shrink-0 items-center justify-center rounded-full border shadow-md backdrop-blur-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary outline-none disabled:opacity-35 sm:size-10';
+    'bg-popover border-input/80 flex size-9 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary outline-none disabled:opacity-35 sm:size-10';
   const disabled = !canSendMessages;
   return (
     <>

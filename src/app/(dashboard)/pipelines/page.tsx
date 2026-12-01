@@ -1191,7 +1191,7 @@ export default function PipelinesPage() {
   return (
     <div className="relative space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
         <div className="order-1 flex basis-full items-center gap-3 sm:basis-auto">
           {/* Pipeline selector dropdown */}
           <DropdownMenu>

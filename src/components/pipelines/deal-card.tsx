@@ -192,10 +192,10 @@ export function DealCard({
           onEdit(deal);
         }
       }}
-      className={`group border-border/50 bg-muted/70 focus-visible:ring-ring relative w-full cursor-pointer rounded-xl border px-3 py-3 text-left shadow-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
+      className={`group border-border bg-card focus-visible:ring-ring relative w-full cursor-pointer rounded-xl border px-3 py-3 text-left shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
         isOverlay
           ? 'shadow-xl'
-          : 'hover:border-border hover:bg-muted hover:-translate-y-0.5 hover:shadow-lg'
+          : 'hover:border-primary/40 hover:shadow-md'
       }`}
     >
       <span

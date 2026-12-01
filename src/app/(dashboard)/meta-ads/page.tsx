@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { AdPlatformNav } from '@/components/layout/ad-platform-nav';
 import MetaConnectionPanel from './connection-panel';
 import {
   ArrowUpRight,
@@ -100,7 +100,7 @@ function MetricCard({
         <span className="text-sm font-medium">{label}</span>
         <Icon className="h-4 w-4" aria-hidden="true" />
       </div>
-      <p className="text-foreground mt-3 text-2xl font-semibold tracking-tight">
+      <p className="text-foreground mt-3 text-2xl font-semibold tracking-tight tabular-nums">
         {value}
       </p>
       <p className="text-muted-foreground mt-1 text-xs">{caption}</p>
@@ -208,18 +208,11 @@ export default function MetaAdsPage() {
   ];
 
   return (
-    <main className="min-h-full space-y-6 p-4 pb-12 sm:p-6 lg:p-8">
-      <nav className="flex gap-2" aria-label="Plataformas de anúncios">
-        <span className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm">Meta Ads</span>
-        <Link href="/google-ads" className="rounded-lg border px-4 py-2 text-sm">Google Ads</Link>
-      </nav>
+    <div className="mx-auto min-h-full w-full max-w-[100rem] space-y-5 pb-8">
+      <AdPlatformNav current="meta" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-amber-500 uppercase">
-            <ChartNoAxesCombined className="h-4 w-4" /> Inteligência de
-            aquisição
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="crm-page-title">
             Meta Ads e formulários
           </h1>
           <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
@@ -575,6 +568,6 @@ export default function MetaAdsPage() {
             </p>
           )}
       </section>
-    </main>
+    </div>
   );
 }

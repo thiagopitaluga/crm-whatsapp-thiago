@@ -146,7 +146,7 @@ export default function ConnectionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+        <h1 className="crm-page-title flex items-center gap-2">
           <Plug className="text-primary size-6" />
           Conexões
         </h1>
@@ -155,7 +155,8 @@ export default function ConnectionsPage() {
         </p>
       </div>
       <div
-        className="flex flex-wrap gap-2 border-b pb-3"
+        className="crm-section-nav"
+        role="group"
         aria-label="Áreas de conexões"
       >
         {(
@@ -171,15 +172,16 @@ export default function ConnectionsPage() {
             ['api', 'Chaves de API'],
           ] as const
         ).map(([id, label]) => (
-          <Button
+          <button
             key={id}
             type="button"
-            variant={section === id ? 'default' : 'outline'}
+            className="crm-section-link"
+            aria-current={section === id ? 'page' : undefined}
             onClick={() => setSection(id)}
           >
             {id === 'google-calendar' && <CalendarDays className="size-4" />}
             {label}
-          </Button>
+          </button>
         ))}
       </div>
       {section === 'whatsapp' && (

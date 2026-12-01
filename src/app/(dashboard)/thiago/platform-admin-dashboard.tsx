@@ -361,7 +361,7 @@ export function PlatformAdminDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-primary size-6" />
-            <h1 className="text-2xl font-bold tracking-tight">Administração geral</h1>
+            <h1 className="crm-page-title">Administração geral</h1>
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
             Visão consolidada e controle global do Organizap.
@@ -399,8 +399,8 @@ export function PlatformAdminDashboard() {
             {cards.map((card) => (
               <Card key={card.label}>
                 <CardHeader className="flex-row items-center justify-between">
-                  <div><CardDescription>{card.label}</CardDescription><CardTitle className="mt-1 text-2xl">{card.value}</CardTitle></div>
-                  <div className="bg-primary/10 text-primary rounded-xl p-3"><card.icon className="size-5" /></div>
+                  <div><CardDescription>{card.label}</CardDescription><CardTitle className="mt-1 text-2xl tabular-nums tracking-tight">{card.value}</CardTitle></div>
+                  <div className="bg-primary-soft text-brand-ink rounded-xl p-3"><card.icon className="size-5" /></div>
                 </CardHeader>
                 <CardContent className="text-muted-foreground text-xs">{card.hint}</CardContent>
               </Card>
