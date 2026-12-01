@@ -16,6 +16,7 @@ import {
   templateContentText,
 } from '@/lib/whatsapp/template-body'
 import { supabaseAdmin } from './admin-client'
+import { engineSendText as sendFlowText } from '@/lib/flows/meta-send'
 
 // ------------------------------------------------------------
 // Automation-side Meta sender.
@@ -53,7 +54,9 @@ interface SendTemplateArgs {
 }
 
 export async function engineSendText(args: SendTextArgs): Promise<{ whatsapp_message_id: string }> {
-  return sendViaMeta({ ...args, kind: 'text' })
+  // The flow sender routes by the conversation's WhatsApp channel, including
+  // each Evolution instance. Automation messages must follow that same route.
+  return sendFlowText(args)
 }
 
 export async function engineSendTemplate(

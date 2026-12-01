@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply';
+import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import {
   ingestExternalWhatsAppMessage,
   type ExternalMessageContentType,
@@ -237,6 +238,35 @@ export async function POST(request: Request) {
             error instanceof Error ? error.message : 'unknown error'
           );
         }
+        // Dispatch only after the idempotent insert. Evolution retries must
+        // never execute a rule twice for the same inbound message.
+        const context = {
+          conversation_id: ingested.conversationId,
+          message_text: content.text,
+          interactive_reply_id: extractInteractiveReplyId(message) ?? undefined,
+        };
+        const { count: inboundCount, error: countError } = await supabaseAdmin()
+          .from('messages')
+          .select('id', { count: 'exact', head: true })
+          .eq('conversation_id', ingested.conversationId)
+          .eq('sender_type', 'customer');
+        if (countError)
+          console.error('[evolution-webhook] first inbound check failed:', countError);
+        const triggers = [
+          ...(ingested.contactCreated ? ['new_contact_created'] as const : []),
+          ...(!countError && inboundCount === 1 ? ['first_inbound_message'] as const : []),
+          'new_message_received',
+          'keyword_match',
+          ...(context.interactive_reply_id ? ['interactive_reply'] as const : []),
+        ] as const;
+        for (const triggerType of triggers) {
+          await runAutomationsForTrigger({
+            accountId,
+            triggerType,
+            contactId: ingested.contactId,
+            context,
+          });
+        }
       }
       if (
         key?.fromMe !== true &&
@@ -347,6 +377,36 @@ function extractMessageContent(message: Record<string, unknown>): {
   return typeof reply === 'string'
     ? { text: reply.trim(), type: 'interactive', mediaKind: null }
     : null;
+}
+
+function extractInteractiveReplyId(message: Record<string, unknown>): string | null {
+  let content = asRecord(message.message);
+  for (let depth = 0; depth < 5 && content; depth++) {
+    const wrapper =
+      asRecord(content.ephemeralMessage) ??
+      asRecord(content.viewOnceMessage) ??
+      asRecord(content.viewOnceMessageV2) ??
+      asRecord(content.viewOnceMessageV2Extension) ??
+      asRecord(content.documentWithCaptionMessage) ??
+      asRecord(content.editedMessage);
+    const nested = asRecord(wrapper?.message);
+    if (!nested) break;
+    content = nested;
+  }
+  if (!content) return null;
+  const button = asRecord(content.buttonsResponseMessage);
+  const list = asRecord(content.listResponseMessage);
+  const row = asRecord(list?.singleSelectReply);
+  const template = asRecord(content.templateButtonReplyMessage);
+  const interactive = asRecord(content.interactiveResponseMessage);
+  const native = asRecord(interactive?.nativeFlowResponseMessage);
+  let params: Record<string, unknown> | null = null;
+  if (typeof native?.paramsJson === 'string') {
+    try { params = asRecord(JSON.parse(native.paramsJson)); } catch { /* malformed reply */ }
+  }
+  const value = button?.selectedButtonId ?? row?.selectedRowId ??
+    template?.selectedId ?? params?.id;
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
 async function uploadEvolutionMedia(
