@@ -13,6 +13,7 @@ import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { StageIntegrations } from '@/components/pipelines/stage-integrations';
 import { GoogleCalendarIntegration } from '@/components/settings/google-calendar-integration';
 import { GoogleAdsConnectionPanel } from '@/components/google-ads/connection-panel';
+import { GoogleServicePanel } from '@/components/google-services/service-panel';
 import { InstagramIntegration } from '../instagram/instagram-integration';
 
 type Channel = {
@@ -28,6 +29,8 @@ type Section =
   | 'instagram'
   | 'google-calendar'
   | 'google-ads'
+  | 'google-analytics'
+  | 'google-business'
   | 'integrations'
   | 'pixel'
   | 'api';
@@ -42,7 +45,9 @@ export default function ConnectionsPage() {
       tab === 'instagram' ||
       tab === 'integrations' ||
       tab === 'google-calendar' ||
-      tab === 'google-ads'
+      tab === 'google-ads' ||
+      tab === 'google-analytics' ||
+      tab === 'google-business'
     )
       setSection(tab);
   }, []);
@@ -159,6 +164,8 @@ export default function ConnectionsPage() {
             ['instagram', 'Instagram'],
             ['google-calendar', 'Google Agenda'],
             ['google-ads', 'Google Ads'],
+            ['google-analytics', 'Google Analytics'],
+            ['google-business', 'Perfil da Empresa'],
             ['integrations', 'Integrações'],
             ['pixel', 'Pixel do Meta'],
             ['api', 'Chaves de API'],
@@ -327,6 +334,18 @@ export default function ConnectionsPage() {
         <GoogleCalendarIntegration key={accountId} canEdit={canEditSettings} />
       )}
       {section === 'google-ads' && <GoogleAdsConnectionPanel key={accountId} />}
+      {section === 'google-analytics' && (
+        <GoogleServicePanel
+          key={`${accountId}-analytics`}
+          service="analytics"
+        />
+      )}
+      {section === 'google-business' && (
+        <GoogleServicePanel
+          key={`${accountId}-business`}
+          service="business_profile"
+        />
+      )}
       {section === 'pixel' && <StageIntegrations editable={canEditSettings} />}
       {section === 'api' && <ApiKeysSettings />}
     </div>

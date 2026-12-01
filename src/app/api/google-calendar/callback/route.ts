@@ -6,11 +6,12 @@ import { encrypt } from "@/lib/whatsapp/encryption";
 import { requireRole } from '@/lib/auth/account';
 import { pullAccountCalendarChanges } from '@/lib/google-calendar/inbound';
 import { handleGoogleAdsCallback } from '@/lib/google-ads/oauth';
+import { handleGoogleServiceCallback } from '@/lib/google-services/oauth';
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
 
-type SignedState = { accountId: string; userId: string; exp: number; returnTo?: 'connections' | 'tasks'; kind?: 'google_ads' };
+type SignedState = { accountId: string; userId: string; exp: number; returnTo?: 'connections' | 'tasks'; kind?: 'google_ads' | 'google_service'; service?: 'analytics' | 'business_profile' };
 
 function verifyState(value: string | null): SignedState | null {
   if (!value) return null;
@@ -44,6 +45,8 @@ export async function GET(request: NextRequest) {
   const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin;
   const state = verifyState(request.nextUrl.searchParams.get("state"));
   if (state?.kind === 'google_ads') return handleGoogleAdsCallback(request, state);
+  if (state?.kind === 'google_service' && (state.service === 'analytics' || state.service === 'business_profile'))
+    return handleGoogleServiceCallback(request, { ...state, service: state.service });
   const returnPath = state?.returnTo === 'connections' ? '/connections?tab=google-calendar&google_calendar=' : '/tasks?google_calendar=';
   const code = request.nextUrl.searchParams.get("code");
   if (!state || !code) {
