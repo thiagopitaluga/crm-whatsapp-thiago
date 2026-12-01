@@ -33,12 +33,14 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  FlaskConical,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -698,6 +700,47 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const [state, setState] = useState<BuilderInitial>(initial)
   const [saving, setSaving] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [testOpen, setTestOpen] = useState(false)
+  const [testBusy, setTestBusy] = useState(false)
+  const [testText, setTestText] = useState("")
+  const [testReplyId, setTestReplyId] = useState("")
+  const [testPhone, setTestPhone] = useState("")
+  const [testChannel, setTestChannel] = useState("")
+  const [testChannels, setTestChannels] = useState<{ key: string; label: string; provider: string }[]>([])
+  const [testResult, setTestResult] = useState<{
+    configured: boolean; matches: boolean; sent?: boolean; note?: string
+    issues: { path: string; message: string }[]
+    steps: { number: number; type: string; text: string | null }[]
+  } | null>(null)
+
+  async function openTest() {
+    setTestOpen(true)
+    setTestResult(null)
+    try {
+      const response = await fetch('/api/automations/test-draft', { cache: 'no-store' })
+      if (!response.ok) return
+      const data = await response.json()
+      setTestChannels(data.channels ?? [])
+    } catch { /* Simulation remains available without channel list. */ }
+  }
+
+  async function runDraftTest(mode: 'simulate' | 'send') {
+    setTestBusy(true)
+    try {
+      const response = await fetch('/api/automations/test-draft', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mode, trigger_type: state.trigger_type,
+          trigger_config: state.trigger_config, steps: toApiSteps(state.steps),
+          message_text: testText, interactive_reply_id: testReplyId,
+          phone: testPhone, channel_key: testChannel }),
+      })
+      const data = await response.json()
+      if (!response.ok) { if (data.issues) setTestResult(data); throw new Error(data.error ?? 'Falha no teste') }
+      setTestResult(data)
+      if (data.sent) toast.success('Mensagem de teste enviada')
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Falha no teste') }
+    finally { setTestBusy(false) }
+  }
 
   function patchTop<K extends keyof BuilderInitial>(key: K, value: BuilderInitial[K]) {
     setState((s) => ({ ...s, [key]: value }))
@@ -806,6 +849,12 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           />
         </div>
         <Button
+          type="button"
+          variant="outline"
+          onClick={openTest}
+          className="gap-2"
+        ><FlaskConical className="h-4 w-4" /><span className="hidden sm:inline">Testar automação</span><span className="sm:hidden">Testar</span></Button>
+        <Button
           onClick={save}
           disabled={saving}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -841,6 +890,39 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           </ResourcesProvider>
         </div>
       </div>
+      <Dialog open={testOpen} onOpenChange={setTestOpen}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Zona de teste</DialogTitle>
+            <DialogDescription>Confira a automação atual sem salvar. A simulação não envia mensagens nem altera contatos.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            {state.trigger_type === 'keyword_match' && <label className="block">Mensagem de exemplo
+              <Input value={testText} onChange={(event) => setTestText(event.target.value)} placeholder="Ex.: Quero saber o preço" />
+            </label>}
+            {state.trigger_type === 'interactive_reply' && <label className="block">ID do botão ou item
+              <Input value={testReplyId} onChange={(event) => setTestReplyId(event.target.value)} placeholder="ID configurado no botão" />
+            </label>}
+            <Button type="button" onClick={() => runDraftTest('simulate')} disabled={testBusy}>Simular etapas</Button>
+            {testResult && <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+              <p className="font-semibold">{!testResult.configured ? 'Configuração incompleta' : testResult.matches ? 'Gatilho reconhecido' : 'O exemplo não acionaria o gatilho'}</p>
+              {testResult.issues.map((issue, index) => <p key={index} className="text-destructive">{issue.path}: {issue.message}</p>)}
+              {testResult.steps.map((step) => <p key={step.number}>{step.number}. {step.type}{step.text ? ` — ${step.text}` : ''}</p>)}
+              {testResult.note && <p className="text-muted-foreground">{testResult.note}</p>}
+            </div>}
+            <div className="space-y-2 border-t pt-3">
+              <p className="font-medium">Teste com WhatsApp</p>
+              <p className="text-xs text-muted-foreground">Envia somente a primeira mensagem de texto, identificada como teste. As demais etapas não são executadas.</p>
+              <Input type="tel" value={testPhone} onChange={(event) => setTestPhone(event.target.value)} placeholder="Número com DDI, ex.: 5511999999999" aria-label="Número de teste" />
+              <select className="h-10 w-full rounded-md border bg-background px-3" value={testChannel} onChange={(event) => setTestChannel(event.target.value)} aria-label="Conexão para o teste">
+                <option value="">Selecione o WhatsApp remetente</option>
+                {testChannels.map((channel) => <option key={channel.key} value={channel.key}>{channel.label} ({channel.provider})</option>)}
+              </select>
+              <Button type="button" variant="outline" disabled={testBusy || !testPhone || !testChannel || !testResult?.matches} onClick={() => runDraftTest('send')}>Enviar teste para este número</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
