@@ -272,6 +272,16 @@ html[data-theme='rose'] {
 }
 
 @layer components {
+  .crm-workspace {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--muted-foreground) 18%, transparent) 0.75px,
+      transparent 0.9px
+    );
+    background-size: 20px 20px;
+    background-position: 10px 10px;
+  }
+
   .crm-page-title {
     @apply text-2xl leading-tight font-semibold tracking-tight text-foreground sm:text-3xl;
   }
