@@ -40,6 +40,7 @@
     "automations": "Automações",
     "flows": "Fluxos",
     "aiAgents": "Agentes de IA",
+    "aiAssistant": "Assistente de IA",
     "connections": "Conexões",
     "settings": "Configurações",
     "beta": "Beta",
@@ -61,6 +62,7 @@
   "Header": {
     "connections": "Conexões",
     "aiAgents": "Agentes de IA",
+    "aiAssistant": "Assistente de IA",
     "flows": "Fluxos",
     "subscription": "Assinatura",
     "subscriptions": "Assinaturas",

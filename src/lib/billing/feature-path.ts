@@ -7,7 +7,7 @@ const featurePaths: Record<string, string[]> = {
   groupAutomation: ['/api/whatsapp/group-broadcasts'],
   groups: ['/groups', '/api/whatsapp/groups'],
   metaAds: ['/meta-ads', '/api/meta-ads'],
-  ai: ['/agents', '/api/ai'],
+  ai: ['/agents', '/assistant', '/api/ai'],
   automations: ['/automations', '/flows', '/api/automations', '/api/flows'],
   broadcasts: ['/broadcasts', '/api/whatsapp/broadcast', '/api/whatsapp/evolution-campaigns'],
 };

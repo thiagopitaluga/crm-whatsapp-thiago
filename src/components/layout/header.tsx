@@ -38,6 +38,7 @@ const pageTitles: Record<string, string> = {
   '/settings': 'settings',
   '/connections': 'connections',
   '/agents': 'aiAgents',
+  '/assistant': 'aiAssistant',
   '/flows': 'flows',
   '/assinatura': 'subscription',
   '/thiago/assinaturas': 'subscriptions',

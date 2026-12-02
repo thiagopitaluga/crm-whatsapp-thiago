@@ -101,6 +101,7 @@ export async function middleware(request: NextRequest) {
     '/groups',
     '/automations',
     '/settings',
+    '/assistant',
   ];
   if (
     !user &&

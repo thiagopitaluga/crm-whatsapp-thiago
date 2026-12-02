@@ -40,6 +40,7 @@
     "automations": "자동화",
     "flows": "플로우",
     "aiAgents": "AI 에이전트",
+    "aiAssistant": "AI 어시스턴트",
     "connections": "연결",
     "settings": "설정",
     "beta": "베타",
@@ -61,6 +62,7 @@
   "Header": {
     "connections": "연결",
     "aiAgents": "AI 에이전트",
+    "aiAssistant": "AI 어시스턴트",
     "flows": "플로우",
     "subscription": "구독",
     "subscriptions": "구독 관리",

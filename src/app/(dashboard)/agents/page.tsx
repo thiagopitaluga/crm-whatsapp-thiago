@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Bot, UserRound, Brain, Clock3, Shield, GraduationCap, Zap,
-  Package, Radio, Lightbulb, BarChart3, Plus, Copy, Trash2, Loader2,
+  Package, Radio, Lightbulb, BarChart3, Plus, Copy, Trash2, Loader2, MessageCircle,
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { AiPlayground } from '@/components/agents/ai-playground';
+import { AgentTestLinks } from '@/components/agents/agent-test-links';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiAutotraining } from '@/components/agents/ai-autotraining';
 import { FunnelAssistant } from '@/components/agents/funnel-assistant';
@@ -138,6 +139,7 @@ export default function AgentsPage() {
           <TabsTrigger value="suggestions" className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary">
             <Lightbulb className="h-4 w-4" />Sugestões
           </TabsTrigger>
+          <TabsTrigger value="test-chat" className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary"><MessageCircle className="h-4 w-4"/>Testar agente</TabsTrigger>
           {canViewUsage && (
             <TabsTrigger value="usage" className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary">
               <BarChart3 className="h-4 w-4" />Consumo e créditos
@@ -151,9 +153,9 @@ export default function AgentsPage() {
           </TabsContent>
         ))}
         <TabsContent value="suggestions" className="mt-4 space-y-6">
-          <AiPlayground agentId={selectedAgentId || undefined} onGoToSetup={() => setTab('agents')} />
           <FunnelAssistant agentId={selectedAgentId || undefined} onGoToSetup={() => setTab('agents')} />
         </TabsContent>
+        <TabsContent value="test-chat" className="mt-4 space-y-5"><AiPlayground key={`${selectedAgentId}:${configRevision}`} agentId={selectedAgentId || undefined} onGoToSetup={()=>setTab('agents')}/>{canViewUsage&&selectedAgentId&&<AgentTestLinks key={selectedAgentId} agentId={selectedAgentId}/>}</TabsContent>
         {canViewUsage && (
           <TabsContent value="usage" className="mt-4"><AiUsageCard /></TabsContent>
         )}

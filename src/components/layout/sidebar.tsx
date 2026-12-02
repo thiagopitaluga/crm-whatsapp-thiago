@@ -26,6 +26,7 @@ import {
   ChevronsRight,
   Plug,
   Camera,
+  Sparkles,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -48,6 +49,7 @@ const navItems: NavItem[] = [
   { href: '/automations', labelKey: 'automations', icon: Zap },
   { href: '/notifications', labelKey: 'notifications', icon: Smartphone },
   { href: '/agents', labelKey: 'aiAgents', icon: Bot },
+  { href: '/assistant', labelKey: 'aiAssistant', icon: Sparkles },
   { href: '/connections', labelKey: 'connections', icon: Plug },
 ];
 

@@ -14,6 +14,9 @@ import { generateReply } from '@/lib/ai/generate';
 import { buildSystemPrompt } from '@/lib/ai/defaults';
 import { latestUserMessage } from '@/lib/ai/query';
 import { AiError, type ChatMessage } from '@/lib/ai/types';
+import { logAiUsage } from '@/lib/ai/usage';
+import {supabaseAdmin} from '@/lib/ai/admin-client';
+export const maxDuration = 240;
 
 // Keep the tested transcript bounded, mirroring the live context window.
 const MAX_TURNS = 20;
@@ -38,8 +41,23 @@ export async function POST(request: Request) {
     );
     if (!limit.success) return rateLimitResponse(limit);
 
-    const body = await request.json().catch(() => null);
-    const agentId = typeof body?.agent_id === 'string' ? body.agent_id : undefined;
+    const raw = await request.text();
+    if (raw.length > 50000)
+      return NextResponse.json(
+        { error: 'O teste excedeu o limite de contexto.' },
+        { status: 413 }
+      );
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return NextResponse.json(
+        { error: 'Mensagem inválida.' },
+        { status: 400 }
+      );
+    }
+    const agentId =
+      typeof body?.agent_id === 'string' ? body.agent_id : undefined;
     const rawMessages = Array.isArray(body?.messages) ? body.messages : null;
     if (!rawMessages) {
       return NextResponse.json(
@@ -58,7 +76,8 @@ export async function POST(request: Request) {
           typeof (m as ChatMessage).content === 'string' &&
           (m as ChatMessage).content.trim().length > 0
       )
-      .slice(-MAX_TURNS);
+      .slice(-MAX_TURNS)
+      .map((m: ChatMessage) => ({ ...m, content: m.content.slice(0, 2000) }));
 
     if (messages.length === 0) {
       return NextResponse.json(
@@ -95,7 +114,13 @@ export async function POST(request: Request) {
     );
     const latestInbound = latestUserMessage(messages);
     const trainingExamples = config.agentSettings.autoTrainingEnabled
-      ? await retrieveTrainingExamples(supabase, accountId, latestInbound, 3, config.agentId)
+      ? await retrieveTrainingExamples(
+          supabase,
+          accountId,
+          latestInbound,
+          3,
+          config.agentId
+        )
       : [];
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
@@ -105,10 +130,18 @@ export async function POST(request: Request) {
       trainingExamples,
     });
 
-    const { text, handoff } = await generateReply({
+    const { text, handoff, usage } = await generateReply({
       config,
       systemPrompt,
       messages,
+    });
+    await logAiUsage(supabaseAdmin(), {
+      accountId,
+      conversationId: null,
+      mode: 'draft',
+      provider: config.provider,
+      model: config.model,
+      usage,
     });
     return NextResponse.json({ reply: text, handoff });
   } catch (err) {
