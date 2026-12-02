@@ -4,6 +4,9 @@ vi.mock('@/lib/ai/pipeline-analysis', () => ({
   processPipelineAnalysis: h.worker,
 }));
 vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: () => ({}) }));
+vi.mock('@/lib/ai/autotraining', () => ({
+  processAutoTraining: vi.fn().mockResolvedValue({ processed: 0 }),
+}));
 import { GET } from './route';
 afterEach(() => {
   vi.unstubAllEnvs();

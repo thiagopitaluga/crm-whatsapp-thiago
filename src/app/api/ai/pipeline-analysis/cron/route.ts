@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { processPipelineAnalysis } from '@/lib/ai/pipeline-analysis';
+import { processAutoTraining } from '@/lib/ai/autotraining';
 export const maxDuration = 240;
 export async function GET(request: Request) {
   const expected =
@@ -20,7 +21,14 @@ export async function GET(request: Request) {
   if (a.length !== b.length || !timingSafeEqual(a, b))
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   try {
-    return NextResponse.json(await processPipelineAnalysis(supabaseAdmin()));
+    const db = supabaseAdmin();
+    const [pipeline, training] = await Promise.all([
+      processPipelineAnalysis(db),
+      processAutoTraining(db).catch(() => ({
+        error: 'Autotraining temporariamente indisponível.',
+      })),
+    ]);
+    return NextResponse.json({ ...pipeline, training });
   } catch (error) {
     console.error('[pipeline AI] worker failed', error);
     return NextResponse.json(

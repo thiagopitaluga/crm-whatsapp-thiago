@@ -12,7 +12,7 @@ import type {
 import {
   CalendarPlus,
   CalendarDays,
-  Archive,
+  Trash2,
   Clock,
   Kanban,
   Trophy,
@@ -470,59 +470,7 @@ export function DealCard({
           >
             <CircleX className="size-4" />
           </button>
-          <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
-            <button
-              type="button"
-              title={t('archiveConversation')}
-              aria-label={t('archiveConversation')}
-              disabled={!deal.contact_id || archived}
-              onClick={(event) => {
-                stopCardInteraction(event);
-                setArchiveOpen(true);
-              }}
-              onPointerDown={stopCardInteraction}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Archive className="size-4" />
-            </button>
-            <DialogContent
-              onClick={stopCardInteraction}
-              onPointerDown={stopCardInteraction}
-            >
-              <DialogHeader>
-                <DialogTitle>{t('archiveTitle')}</DialogTitle>
-                <DialogDescription>
-                  {t('archiveDescription', { name: contactName })}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  disabled={archiving}
-                  onClick={() => setArchiveOpen(false)}
-                >
-                  {t('archiveCancel')}
-                </Button>
-                <Button
-                  disabled={archiving}
-                  onClick={async () => {
-                    setArchiving(true);
-                    try {
-                      const success = await onArchiveConversation(deal);
-                      if (success) {
-                        setArchived(true);
-                        setArchiveOpen(false);
-                      }
-                    } finally {
-                      setArchiving(false);
-                    }
-                  }}
-                >
-                  {archiving ? t('archiving') : t('archiveConfirm')}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+
           <button
             type="button"
             title={t('addNote')}
@@ -655,6 +603,59 @@ export function DealCard({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+            <button
+              type="button"
+              title={t('archiveConversation')}
+              aria-label={t('archiveConversation')}
+              disabled={!deal.contact_id || archived}
+              onClick={(event) => {
+                stopCardInteraction(event);
+                setArchiveOpen(true);
+              }}
+              onPointerDown={stopCardInteraction}
+              className="ml-auto rounded-md p-1.5 text-red-500 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 className="size-4" />
+            </button>
+            <DialogContent
+              onClick={stopCardInteraction}
+              onPointerDown={stopCardInteraction}
+            >
+              <DialogHeader>
+                <DialogTitle>{t('archiveTitle')}</DialogTitle>
+                <DialogDescription>
+                  {t('archiveDescription', { name: contactName })}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  disabled={archiving}
+                  onClick={() => setArchiveOpen(false)}
+                >
+                  {t('archiveCancel')}
+                </Button>
+                <Button
+                  disabled={archiving}
+                  onClick={async () => {
+                    setArchiving(true);
+                    try {
+                      const success = await onArchiveConversation(deal);
+                      if (success) {
+                        setArchived(true);
+                        setArchiveOpen(false);
+                      }
+                    } finally {
+                      setArchiving(false);
+                    }
+                  }}
+                >
+                  {archiving ? t('archiving') : t('archiveConfirm')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       )}
     </div>

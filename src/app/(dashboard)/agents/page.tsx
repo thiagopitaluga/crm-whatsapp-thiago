@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
+import { AiAutotraining } from '@/components/agents/ai-autotraining';
 import { FunnelAssistant } from '@/components/agents/funnel-assistant';
 import { AiConfig, type AiConfigSection } from '@/components/settings/ai-config';
 import { useAuth } from '@/hooks/use-auth';
@@ -35,6 +36,7 @@ export default function AgentsPage() {
   const [agents, setAgents] = useState<{ id: string; name: string; is_default: boolean; is_active: boolean; channel_keys: string[] }[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState('');
   const [agentBusy, setAgentBusy] = useState(false);
+  const [configRevision, setConfigRevision] = useState(0);
 
   const refreshAgents = useCallback(async () => {
     try {
@@ -120,6 +122,7 @@ export default function AgentsPage() {
         <Button variant="outline" onClick={() => void createAgent(selectedAgentId)} disabled={agentBusy || !canViewUsage || !selectedAgentId}>
           <Copy className="mr-2 h-4 w-4" /> Criar cópia de teste
         </Button>
+        <AiAutotraining agentId={selectedAgentId} agentName={agents.find(agent=>agent.id===selectedAgentId)?.name ?? 'Agente'} disabled={agentBusy || !canViewUsage} onApplied={()=>{setConfigRevision(value=>value+1);void refreshAgents();}} />
         <Button variant="ghost" onClick={deleteAgent} disabled={agentBusy || agents.length <= 1} aria-label="Excluir agente selecionado">
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -144,7 +147,7 @@ export default function AgentsPage() {
 
         {configTabs.map(({ id }) => (
           <TabsContent key={id} value={id} className="mt-4">
-            <AiConfig section={id} agentId={selectedAgentId || undefined} onAgentSaved={refreshAgents} />
+            <AiConfig key={`${selectedAgentId}:${id}:${configRevision}`} section={id} agentId={selectedAgentId || undefined} onAgentSaved={refreshAgents} />
           </TabsContent>
         ))}
         <TabsContent value="suggestions" className="mt-4 space-y-6">
