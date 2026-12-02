@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Bot,
   BotOff,
   Loader2,
   MessageSquareText,
   Sparkles,
+  AlertCircle,
+  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
@@ -26,7 +28,7 @@ type State = {
 };
 export function AiToggle() {
   const { accountId, canEditSettings } = useAuth();
-  const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState<'chat' | 'crm' | null>(null);
   const changing = useRef(false),
@@ -97,13 +99,21 @@ export function AiToggle() {
   const any = Boolean(state?.chat_enabled || state?.crm_enabled);
   const both = Boolean(state?.chat_enabled && state?.crm_enabled);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <button
             type="button"
-            title="Controlar IA no chat e no CRM"
-            aria-label="Controlar IA no chat e no CRM"
+            title={
+              state?.configured === false
+                ? 'IA não configurada'
+                : 'Controlar IA no chat e no CRM'
+            }
+            aria-label={
+              state?.configured === false
+                ? 'IA não configurada. Abrir opções de configuração'
+                : 'Controlar IA no chat e no CRM'
+            }
             className={cn(
               'focus-visible:outline-ring relative inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-2',
               both
@@ -146,6 +156,37 @@ export function AiToggle() {
           <p className="text-muted-foreground text-sm">
             Carregando estado da IA…
           </p>
+        ) : !state.configured ? (
+          <div className="space-y-3">
+            <div
+              role="status"
+              className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3"
+            >
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                <p className="text-sm font-semibold">
+                  A IA ainda não está configurada
+                </p>
+              </div>
+              <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                Configure o provedor, o modelo e a chave de API para usar a IA
+                no chat e no CRM.
+              </p>
+            </div>
+            <Link
+              href="/agents"
+              onClick={() => setOpen(false)}
+              className="bg-primary text-primary-foreground focus-visible:outline-ring hover:bg-primary/90 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2"
+            >
+              {canEditSettings ? 'Configurar IA' : 'Ver configuração da IA'}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            {!canEditSettings && (
+              <p className="text-muted-foreground text-xs">
+                Peça a um administrador da conta para concluir a configuração.
+              </p>
+            )}
+          </div>
         ) : (
           <>
             {(
@@ -227,15 +268,6 @@ export function AiToggle() {
                 </div>
               );
             })}
-            {!state.configured ? (
-              <button
-                type="button"
-                onClick={() => router.push('/agents')}
-                className="bg-primary text-primary-foreground w-full rounded-lg px-3 py-2 text-sm font-medium"
-              >
-                Configurar Agentes de IA
-              </button>
-            ) : null}
             {!canEditSettings ? (
               <p className="text-muted-foreground text-xs">
                 Somente administradores podem alterar estes controles.
