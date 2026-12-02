@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       if (!receipt) continue;
       const { data: matches, error } = await db
         .from('messages')
-        .select('id, conversations!inner(id)')
+        .select('id, conversations!messages_conversation_id_fkey!inner(id)')
         .eq('message_id', receipt.id)
         .in('sender_type', ['agent', 'bot'])
         .eq('conversations.account_id', accountId)

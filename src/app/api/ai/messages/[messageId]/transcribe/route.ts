@@ -20,7 +20,7 @@ export async function POST(
     const { data: message, error } = await supabase
       .from('messages')
       .select(
-        'id,conversation_id,sender_type,content_type,media_url,audio_transcription,audio_transcription_status,audio_transcription_at,conversations!inner(account_id,channel,whatsapp_channel_key)'
+        'id,conversation_id,sender_type,content_type,media_url,audio_transcription,audio_transcription_status,audio_transcription_at,conversations!messages_conversation_id_fkey!inner(account_id,channel,whatsapp_channel_key)'
       )
       .eq('id', messageId)
       .eq('conversations.account_id', accountId)

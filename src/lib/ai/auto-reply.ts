@@ -185,6 +185,7 @@ export async function dispatchInboundToAiReply(
 
     const { data: currentControl } = await db.from('conversations').select('assigned_agent_id,ai_autoreply_disabled,ai_control_updated_at,status').eq('id', conversationId).eq('account_id', accountId).maybeSingle();
     const { data: currentInbound } = await db.from('messages').select('id').eq('conversation_id', conversationId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
+    if (!await loadAiConfig(db, accountId, { channel })) { await finishAiReply(db, conversationId, sourceMessageId, 'cancelled'); return; }
     if (!currentControl || currentControl.assigned_agent_id || currentControl.ai_autoreply_disabled || currentControl.status === 'closed' || currentControl.ai_control_updated_at !== conv.ai_control_updated_at || currentInbound?.id !== sourceMessageId) { await finishAiReply(db, conversationId, sourceMessageId, 'cancelled'); return; }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
@@ -276,6 +277,7 @@ export async function dispatchInboundToAiReply(
       }
       if (index > 0 && config.agentSettings.pauseBetweenBlocksMs > 0)
         await new Promise((resolve) => setTimeout(resolve, config.agentSettings.pauseBetweenBlocksMs));
+      if (!await loadAiConfig(db, accountId, { channel })) { await finishAiReply(db, conversationId, sourceMessageId, index > 0 ? 'sent' : 'cancelled'); return; }
       sent = await engineSendText({
         accountId,
         userId: configOwnerUserId,

@@ -25,6 +25,8 @@ vi.mock('./context', () => ({
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }));
 vi.mock('./generate', () => ({ generateReply: h.generateReply }));
 vi.mock('@/lib/flows/meta-send', () => ({ engineSendText: h.engineSendText }));
+vi.mock('./reply-claim', () => ({claimPendingAiReply: async () => 'source-message', finishAiReply: vi.fn()}));
+vi.mock('./agent-triggers', () => ({runAiAgentTriggers: async () => false}));
 vi.mock('./admin-client', () => ({
   supabaseAdmin: () => ({
     from: (table: string) => {
@@ -39,19 +41,20 @@ vi.mock('./admin-client', () => ({
         };
         return chain;
       }
-      // conversations
-      return {
-        select: () => ({
-          eq: () => ({
-            maybeSingle: () =>
-              Promise.resolve({ data: h.state.conv, error: null }),
-          }),
-        }),
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        is: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: () => Promise.resolve({data: table === 'messages' ? {id: 'source-message'} : h.state.conv, error: null}),
+        then: (resolve: (value: unknown) => unknown) => Promise.resolve({error: null}).then(resolve),
         update: (payload: Record<string, unknown>) => {
-          h.state.updatePayload = payload;
-          return { eq: () => Promise.resolve({ error: null }) };
+          if (table === 'conversations') h.state.updatePayload = payload;
+          return chain;
         },
       };
+      return chain;
     },
     rpc: (name: string, args: unknown) => {
       h.state.rpcCalls.push({ name, args });
@@ -105,6 +108,12 @@ beforeEach(() => {
 });
 
 describe('dispatchInboundToAiReply — eligibility gates', () => {
+  it('cancels a generated reply if the account is paused during generation', async () => {
+    h.loadAiConfig.mockResolvedValueOnce(aiConfig()).mockResolvedValueOnce(null);
+    await dispatchInboundToAiReply(ARGS);
+    expect(h.generateReply).toHaveBeenCalled();
+    expect(h.engineSendText).not.toHaveBeenCalled();
+  });
   it('claims a slot and sends on the happy path', async () => {
     await dispatchInboundToAiReply(ARGS);
     expect(h.state.rpcCalls).toEqual([

@@ -35,6 +35,15 @@ const ROW = {
 }
 
 describe('loadAiConfig requireActive', () => {
+  it('pauses all automatic AI paths without disabling agents or manual transcription', async () => {
+    const row = {...ROW, is_active: true, automation_paused: true, agent_settings: {crmActionsEnabled: true}};
+    const profiles = [{id: 'active-agent', is_active: true, is_default: true, settings: {crmActionsEnabled: true}}];
+    expect(await loadAiConfig(dbReturning(row, profiles), 'acct')).toBeNull();
+    expect(await loadAiConfig(dbReturning(row, profiles), 'acct', {purpose: 'crm'})).toBeNull();
+    expect(await loadAiConfig(dbReturning(row, profiles), 'acct', {requireActive: false, requireAutomation: true})).toBeNull();
+    expect(await loadAiConfig(dbReturning(row, profiles), 'acct', {requireActive: false})).not.toBeNull();
+    expect(await loadAiConfig(dbReturning({...row, automation_paused: false}, profiles), 'acct')).not.toBeNull();
+  })
   it('returns null for an inactive config by default', async () => {
     expect(await loadAiConfig(dbReturning(ROW), 'acct')).toBeNull()
   })

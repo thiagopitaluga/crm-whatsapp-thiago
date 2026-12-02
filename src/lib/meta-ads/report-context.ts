@@ -73,7 +73,7 @@ async function readServiceMessages(
     const result = await db
       .from('messages')
       .select(
-        'id,conversation_id,sender_type,created_at,conversations!inner(account_id)'
+        'id,conversation_id,sender_type,created_at,conversations!messages_conversation_id_fkey!inner(account_id)'
       )
       .eq('conversations.account_id', accountId)
       .gte('created_at', from.toISOString())

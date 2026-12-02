@@ -224,6 +224,7 @@ export async function processConversationAnalysisJobs(
       const config = await loadAiConfig(db, job.account_id, {
         channel,
         requireActive: false,
+        requireAutomation: true,
       });
       if (
         !conversation?.contact_id ||

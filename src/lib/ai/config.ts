@@ -4,6 +4,7 @@ import type { AiConfig } from './types';
 import { aiChannelsOverlap, normalizeAiAgentSettings } from './agent-settings';
 
 interface AiConfigRow {
+  automation_paused?: boolean;
   provider: 'openai' | 'anthropic';
   model: string;
   api_key: string;
@@ -17,7 +18,7 @@ interface AiConfigRow {
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, agent_settings';
+  'provider, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, agent_settings, automation_paused';
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -33,7 +34,7 @@ const CONFIG_COLUMNS =
 export async function loadAiConfig(
   db: SupabaseClient,
   accountId: string,
-  opts: { requireActive?: boolean; channel?: string; agentId?: string; purpose?: 'crm' } = {}
+  opts: { requireActive?: boolean; requireAutomation?: boolean; channel?: string; agentId?: string; purpose?: 'crm' } = {}
 ): Promise<AiConfig | null> {
   const { requireActive = true } = opts;
   const { data, error } = await db
@@ -46,6 +47,9 @@ export async function loadAiConfig(
   if (!data) return null;
 
   const row = data as AiConfigRow;
+  // Account-wide pause preserves each agent's settings. Explicit manual tools
+  // (drafts, transcription and Playground) remain available while paused.
+  if (row.automation_paused && (requireActive || opts.requireAutomation || opts.purpose === 'crm')) return null;
   let agentProfile: Record<string, unknown> | null = null;
   let agentQuery = db
     .from('ai_agents')
@@ -64,9 +68,9 @@ export async function loadAiConfig(
   ) ?? (agentProfiles ?? []).find((profile) => profile.is_default === true);
   if (selectedAgent) agentProfile = selectedAgent as unknown as Record<string, unknown>;
 
-  const isActive = agentProfile
+  const isActive = !row.automation_paused && (agentProfile
     ? agentProfile.is_active === true
-    : row.is_active;
+    : row.is_active);
   // The Playground passes requireActive:false so an admin can test the
   // agent before flipping the master switch on.
   const settings = agentProfile?.settings ?? row.agent_settings;

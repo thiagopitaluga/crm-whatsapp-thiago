@@ -452,7 +452,7 @@ async function handleStatusUpdate(status: {
   //    the owning account for delivery.
   const { data: msgRow } = await supabaseAdmin()
     .from('messages')
-    .select('conversation_id, conversations(account_id)')
+    .select('conversation_id, conversations!messages_conversation_id_fkey(account_id)')
     .eq('message_id', status.id)
     .limit(1)
     .maybeSingle();

@@ -307,7 +307,7 @@ export async function processDueAiAgentTriggerJobs(db: SupabaseClient, limit = 2
           await finish('cancelled'); skipped++; continue;
         }
       }
-      const config = await loadAiConfig(db, job.account_id, { agentId: job.agent_id, requireActive: false });
+      const config = await loadAiConfig(db, job.account_id, { agentId: job.agent_id, requireActive: false, requireAutomation: true });
       if (!config || !config.isActive && !config.agentSettings.crmActionsEnabled) {
         await finish('cancelled'); skipped++; continue;
       }

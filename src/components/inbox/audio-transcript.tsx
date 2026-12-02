@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FileAudio, Loader2, ChevronUp } from 'lucide-react';
+import { AudioLines, Loader2, ChevronUp } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import type { Message } from '@/types';
 
@@ -13,7 +13,10 @@ export function AudioTranscript({ message }: { message: Message }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    if (message.audio_transcription) setText(message.audio_transcription);
+    if (message.audio_transcription) {
+      setText(message.audio_transcription);
+      setError('');
+    }
   }, [message.audio_transcription]);
   if (message.sender_type !== 'customer') return null;
   async function transcribe() {
@@ -30,7 +33,9 @@ export function AudioTranscript({ message }: { message: Message }) {
       );
       const data = await response.json();
       if (!response.ok)
-        throw Error(data.error || 'Não foi possível transcrever este áudio.');
+        throw Error(response.status >= 500
+          ? 'Não foi possível iniciar a transcrição. Tente novamente em instantes.'
+          : data.error || 'Não foi possível transcrever este áudio.');
       setText(data.text);
       setExpanded(true);
     } catch (error) {
@@ -58,14 +63,14 @@ export function AudioTranscript({ message }: { message: Message }) {
         aria-expanded={Boolean(text && expanded)}
         disabled={busy || (!text && !canSendMessages)}
         onClick={() => void transcribe()}
-        className="border-border/70 bg-background/40 text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-colors disabled:opacity-50"
+        className="border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 inline-flex min-h-8 items-center gap-2 rounded-lg border px-2.5 py-1.5 font-medium transition-colors disabled:opacity-50"
       >
         {busy ? (
-          <Loader2 className="size-3 animate-spin" />
+          <Loader2 className="size-3.5 animate-spin" />
         ) : text && expanded ? (
-          <ChevronUp className="size-3" />
+          <ChevronUp className="size-3.5" />
         ) : (
-          <FileAudio className="size-3" />
+          <AudioLines className="size-3.5" />
         )}
         {busy
           ? 'Transcrevendo…'

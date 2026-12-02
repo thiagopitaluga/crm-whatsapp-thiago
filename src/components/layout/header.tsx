@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ModeToggle } from '@/components/layout/mode-toggle';
+import { AiToggle } from '@/components/layout/ai-toggle';
 import { LanguageToggle } from '@/components/layout/language-toggle';
 
 const pageTitles: Record<string, string> = {
@@ -90,6 +91,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <ModeToggle />
+        <AiToggle key={account?.id ?? 'loading'} />
         <LanguageToggle />
 
         <DropdownMenu>
