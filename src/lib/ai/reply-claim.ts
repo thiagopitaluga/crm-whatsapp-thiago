@@ -3,7 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export async function claimPendingAiReply(
   db: SupabaseClient,
   accountId: string,
-  conversationId: string
+  conversationId: string,
+  options: { retryHandoff?: boolean } = {}
 ) {
   const { data: conversation, error: conversationError } = await db
     .from('conversations')
@@ -40,7 +41,10 @@ export async function claimPendingAiReply(
       .update({ status: 'processing', updated_at: new Date().toISOString() })
       .eq('conversation_id', conversationId)
       .eq('source_message_id', message.id)
-      .eq('status', 'cancelled')
+      .in(
+        'status',
+        options.retryHandoff ? ['cancelled', 'handoff'] : ['cancelled']
+      )
       .select('source_message_id')
       .maybeSingle();
     if (recoveryError) throw recoveryError;

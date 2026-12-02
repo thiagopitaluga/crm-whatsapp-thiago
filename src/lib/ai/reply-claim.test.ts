@@ -15,6 +15,7 @@ function database(
     const chain = {
       select: () => chain,
       eq: () => chain,
+      in: () => chain,
       order: () => chain,
       limit: () => chain,
       insert,

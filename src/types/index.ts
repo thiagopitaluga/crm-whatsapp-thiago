@@ -237,6 +237,9 @@ export type MessageStatus =
   'sending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface Message {
+  audio_transcription?: string | null;
+  audio_transcription_status?: 'processing' | 'done' | 'failed' | null;
+  audio_transcription_at?: string | null;
   id: string;
   conversation_id: string;
   sender_type: SenderType;

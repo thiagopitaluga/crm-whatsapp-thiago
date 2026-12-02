@@ -109,7 +109,11 @@ export async function fetchQrConnector(
   accountId: string,
   suffix: QrConnectorSuffix,
   init: RequestInit = {},
-  options: { instanceName?: string; channelKey?: string; includePhone?: boolean } = {}
+  options: {
+    instanceName?: string;
+    channelKey?: string;
+    includePhone?: boolean;
+  } = {}
 ): Promise<Response> {
   if (process.env.WHATSAPP_QR_PROVIDER === 'evolution') {
     return fetchEvolutionQrConnector(accountId, suffix, init, options);
@@ -161,7 +165,11 @@ async function fetchEvolutionQrConnector(
   accountId: string,
   suffix: QrConnectorSuffix,
   init: RequestInit,
-  options: { instanceName?: string; channelKey?: string; includePhone?: boolean } = {}
+  options: {
+    instanceName?: string;
+    channelKey?: string;
+    includePhone?: boolean;
+  } = {}
 ): Promise<Response> {
   if (!/^[0-9a-f-]{36}$/i.test(accountId)) {
     throw new Error('Invalid account id');
@@ -283,9 +291,12 @@ async function fetchEvolutionQrConnector(
         }
       }
     }
-    const ownerJid = state === 'open' && options.includePhone
-      ? await getEvolutionOwnerJid(baseUrl, apiKey, instance, timeout).catch(() => null)
-      : null;
+    const ownerJid =
+      state === 'open' && options.includePhone
+        ? await getEvolutionOwnerJid(baseUrl, apiKey, instance, timeout).catch(
+            () => null
+          )
+        : null;
     const phone = ownerJid?.split('@')[0].replace(/\D/g, '') || null;
     return jsonResponse({
       status:
@@ -512,8 +523,7 @@ async function fetchEvolutionQrConnector(
     if (
       !ownerJid ||
       !participants.some(
-        (participant) =>
-          participant.is_admin && participant.is_self
+        (participant) => participant.is_admin && participant.is_self
       )
     ) {
       return jsonResponse({ error: 'group_admin_required' }, 403);
@@ -667,28 +677,72 @@ async function fetchEvolutionQrConnector(
     const groupId = typeof body?.group_id === 'string' ? body.group_id : '';
     const action = typeof body?.action === 'string' ? body.action : '';
     const value = typeof body?.value === 'string' ? body.value : '';
-    if (!/^[^\s@]{1,80}@g\.us$/.test(groupId) ||
-        !['subject', 'description', 'picture', 'announcement', 'not_announcement', 'invite', 'revoke_invite'].includes(action))
+    if (
+      !/^[^\s@]{1,80}@g\.us$/.test(groupId) ||
+      ![
+        'subject',
+        'description',
+        'picture',
+        'announcement',
+        'not_announcement',
+        'invite',
+        'revoke_invite',
+      ].includes(action)
+    )
       return jsonResponse({ error: 'invalid_group_action' }, 400);
-    if (!await getEvolutionGroupSubject(baseUrl, apiKey, instance, groupId, timeout))
+    if (
+      !(await getEvolutionGroupSubject(
+        baseUrl,
+        apiKey,
+        instance,
+        groupId,
+        timeout
+      ))
+    )
       return jsonResponse({ error: 'group_not_available' }, 404);
     if (action === 'picture' && !validEvolutionGroupMediaUrl(value, accountId))
       return jsonResponse({ error: 'invalid_group_picture' }, 400);
-    const endpoint = action === 'invite' ? `group/inviteCode/${instance}?groupJid=${encodeURIComponent(groupId)}` :
-      action === 'revoke_invite' ? `group/revokeInviteCode/${instance}` :
-      action === 'subject' ? `group/updateGroupSubject/${instance}` :
-      action === 'description' ? `group/updateGroupDescription/${instance}` :
-      action === 'picture' ? `group/updateGroupPicture/${instance}` : `group/updateSetting/${instance}`;
-    const payload = { groupJid: groupId, ...(action === 'subject' ? { subject: value } :
-      action === 'description' ? { description: value } : action === 'picture' ? { image: value } :
-      action === 'announcement' || action === 'not_announcement' ? { action } : {}) };
+    const endpoint =
+      action === 'invite'
+        ? `group/inviteCode/${instance}?groupJid=${encodeURIComponent(groupId)}`
+        : action === 'revoke_invite'
+          ? `group/revokeInviteCode/${instance}`
+          : action === 'subject'
+            ? `group/updateGroupSubject/${instance}`
+            : action === 'description'
+              ? `group/updateGroupDescription/${instance}`
+              : action === 'picture'
+                ? `group/updateGroupPicture/${instance}`
+                : `group/updateSetting/${instance}`;
+    const payload = {
+      groupJid: groupId,
+      ...(action === 'subject'
+        ? { subject: value }
+        : action === 'description'
+          ? { description: value }
+          : action === 'picture'
+            ? { image: value }
+            : action === 'announcement' || action === 'not_announcement'
+              ? { action }
+              : {}),
+    };
     const response = await evolutionRequest(baseUrl, apiKey, endpoint, {
       method: action === 'invite' ? 'GET' : 'POST',
-      ...(action === 'invite' ? {} : { body: JSON.stringify(payload) }), signal: timeout,
+      ...(action === 'invite' ? {} : { body: JSON.stringify(payload) }),
+      signal: timeout,
     });
-    if (!response.ok) return jsonResponse({ error: `Evolution respondeu ${response.status}` }, response.status);
-    const result = await response.json().catch(() => null) as Record<string, unknown> | null;
-    return jsonResponse({ result: typeof result?.inviteUrl === 'string' ? result.inviteUrl : null });
+    if (!response.ok)
+      return jsonResponse(
+        { error: `Evolution respondeu ${response.status}` },
+        response.status
+      );
+    const result = (await response.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    return jsonResponse({
+      result: typeof result?.inviteUrl === 'string' ? result.inviteUrl : null,
+    });
   }
 
   return jsonResponse({ error: 'unsupported_operation' }, 404);
@@ -910,8 +964,7 @@ async function sendEvolutionGroupMessages(
       if (
         !ownerJid ||
         !participants.some(
-          (participant) =>
-            participant.is_admin && participant.is_self
+          (participant) => participant.is_admin && participant.is_self
         )
       ) {
         results.push({
@@ -1136,6 +1189,54 @@ function evolutionInstanceName(accountId: string): string {
 
 export function getEvolutionInstanceName(accountId: string): string {
   return evolutionInstanceName(accountId);
+}
+
+export async function fetchEvolutionRecentMessages(
+  accountId: string,
+  phone: string,
+  instanceName?: string
+): Promise<Record<string, unknown>[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(accountId) || !/^\+?\d{8,15}$/.test(phone))
+    throw Error('Conversa inválida para sincronização.');
+  const { baseUrl, apiKey } = evolutionConfiguration();
+  const instance = encodeURIComponent(
+    instanceName || evolutionInstanceName(accountId)
+  );
+  const state = await evolutionRequest(
+    baseUrl,
+    apiKey,
+    `instance/connectionState/${instance}`,
+    { signal: AbortSignal.timeout(8_000) }
+  );
+  const stateBody = await state.json().catch(() => null);
+  if (!state.ok || stateBody?.instance?.state !== 'open')
+    throw Error(
+      'Este WhatsApp está desconectado. Confira a conexão em Conexões.'
+    );
+  const number = phone.replace(/\D/g, '');
+  const response = await evolutionRequest(
+    baseUrl,
+    apiKey,
+    `chat/findMessages/${instance}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        where: { key: { remoteJid: number + '@s.whatsapp.net' } },
+        page: 1,
+        offset: 100,
+      }),
+      signal: AbortSignal.timeout(12_000),
+    }
+  );
+  if (!response.ok)
+    throw Error(
+      'A Evolution não conseguiu consultar as mensagens. Tente novamente.'
+    );
+  const payload = await response.json().catch(() => null);
+  const records = payload?.messages?.records;
+  return Array.isArray(records)
+    ? records.filter((record) => record && typeof record === 'object')
+    : [];
 }
 
 export async function fetchEvolutionProfilePicture(

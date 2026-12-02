@@ -95,7 +95,7 @@ interface MessageThreadProps {
    * event (or they're impatient). Optional so existing callers keep
    * working; the button is only rendered when this is provided.
    */
-  onRefresh?: () => void;
+  onRefresh?: () => void | Promise<void>;
   /**
    * Desktop-only contact-panel toggle. The page owns the open/closed
    * state (it's the one that renders the sidebar), so the thread just
@@ -186,28 +186,37 @@ export function MessageThread({
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
-  // Purely visual spin state for the manual-refresh button. The actual
-  // refetch is fire-and-forget through `onRefresh` (which bumps the
-  // parent's resyncToken); the 700ms spin is just feedback so the click
-  // doesn't feel like a no-op. Cleared via the timer ref on unmount.
+  // Keep feedback active until the provider sync and local reload finish.
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    return () => {
-      if (refreshTimerRef.current !== null) {
-        clearTimeout(refreshTimerRef.current);
-      }
-    };
-  }, []);
-  const handleRefreshClick = useCallback(() => {
+  const handleRefreshClick = useCallback(async () => {
     if (isRefreshing || !onRefresh) return;
     setIsRefreshing(true);
-    onRefresh();
-    refreshTimerRef.current = setTimeout(() => {
+    try {
+      if (conversation?.id) {
+        const response = await fetch(
+          `/api/inbox/conversations/${conversation.id}/refresh`,
+          { method: 'POST' }
+        );
+        const payload = await response.json();
+        if (!response.ok)
+          throw Error(
+            payload.error || 'Não foi possível sincronizar a conversa.'
+          );
+      }
+      await onRefresh();
+      window.dispatchEvent(new CustomEvent('crm-ai-control-updated'));
+      toast.success('Conversa atualizada.');
+    } catch (error) {
+      await onRefresh();
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Falha ao atualizar a conversa.'
+      );
+    } finally {
       setIsRefreshing(false);
-      refreshTimerRef.current = null;
-    }, 700);
-  }, [isRefreshing, onRefresh]);
+    }
+  }, [isRefreshing, onRefresh, conversation?.id]);
   const [replyTo, setReplyTo] = useState<ReplyDraft | null>(null);
   // Which attachment the media viewer is showing. Lives here rather than in
   // the bubble so the viewer can page through every image/video in the
@@ -285,8 +294,10 @@ export function MessageThread({
   // during render (React 19 refs rule); consumers only read `.current`
   // inside the async fetch completion, which runs after the render.
   const onMessagesLoadedRef = useRef(onMessagesLoaded);
+  const latestMessagesRef = useRef(messages);
   useEffect(() => {
     onMessagesLoadedRef.current = onMessagesLoaded;
+    latestMessagesRef.current = messages;
   });
 
   const conversationId = conversation?.id;
@@ -315,28 +326,46 @@ export function MessageThread({
     const supabase = createClient();
     let cancelled = false;
 
-    (async () => {
-      setLoading(true);
+    let fetching = false;
+    const fetchMessages = async (initial = false) => {
+      if (fetching || cancelled || (!initial && document.hidden)) return;
+      fetching = true;
+      if (initial) setLoading(true);
 
       const { data, error } = await supabase
         .from('messages')
         .select('*')
         .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(1000);
 
       if (cancelled) return;
 
       if (error) {
         console.error('Failed to fetch messages:', error);
       } else {
-        onMessagesLoadedRef.current(data ?? []);
+        const rows = [...(data ?? [])].reverse();
+        const pending = latestMessagesRef.current.filter(
+          (message) =>
+            message.conversation_id === conversationId &&
+            message.id.startsWith('temp-') &&
+            message.status === 'sending'
+        );
+        const next = [...rows, ...pending];
+        if (JSON.stringify(next) !== JSON.stringify(latestMessagesRef.current))
+          onMessagesLoadedRef.current(next);
       }
 
       if (!cancelled) setLoading(false);
-    })();
+      fetching = false;
+    };
+    void fetchMessages(true);
+    const timer = window.setInterval(() => void fetchMessages(), 5_000);
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
     // `resyncToken` is included so the parent can force a refetch when
     // the realtime channel reconnects or the tab regains focus —
@@ -474,13 +503,14 @@ export function MessageThread({
       });
   }, [conversationId, hasUnread]);
 
-  // Auto-scroll to bottom on new messages
+  const lastMessageId = messages.at(-1)?.id;
+  // Auto-scroll on new messages, without jumping on receipt or transcript updates.
   useEffect(() => {
     if (scrollRef.current) {
       const el = scrollRef.current;
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages]);
+  }, [conversationId, lastMessageId]);
 
   const handleSend = useCallback(
     async (text: string, replyToId?: string): Promise<'keep-draft' | void> => {

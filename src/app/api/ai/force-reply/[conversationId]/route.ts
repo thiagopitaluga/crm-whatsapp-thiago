@@ -77,7 +77,9 @@ export async function POST(
         { status: 400 }
       );
     const db = supabaseAdmin();
-    source = await claimPendingAiReply(db, accountId, conversationId);
+    source = await claimPendingAiReply(db, accountId, conversationId, {
+      retryHandoff: true,
+    });
     if (!source)
       return NextResponse.json(
         {
@@ -106,12 +108,14 @@ export async function POST(
     const result = await generateReply({
       config,
       messages,
-      systemPrompt: buildSystemPrompt({
-        userPrompt: config.systemPrompt,
-        mode: 'auto_reply',
-        knowledge,
-        agentSettings: config.agentSettings,
-      }),
+      systemPrompt:
+        buildSystemPrompt({
+          userPrompt: config.systemPrompt,
+          mode: 'draft',
+          knowledge,
+          agentSettings: config.agentSettings,
+        }) +
+        '\nO atendente pediu uma resposta para enviar agora. Se faltar contexto sobre o produto, serviço ou preço, faça uma pergunta breve de esclarecimento ou diga que confirmará a informação, sem inventar valores ou condições. Solicite intervenção humana apenas quando realmente necessário, como pedido explícito do cliente para falar com uma pessoa.',
     });
     await logAiUsage(db, {
       accountId,

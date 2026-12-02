@@ -23,6 +23,7 @@ import {
 } from './message-media';
 import { InteractivePreview } from '@/components/interactive/interactive-preview';
 import { useTranslations } from 'next-intl';
+import { AudioTranscript } from './audio-transcript';
 
 interface MessageBubbleProps {
   message: Message;
@@ -119,6 +120,7 @@ function MessageContent({
           ) : (
             <MediaUnavailable label={t('audio')} t={t} />
           )}
+          <AudioTranscript message={message} />
         </div>
       );
 
