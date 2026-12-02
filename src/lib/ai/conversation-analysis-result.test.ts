@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseConversationAnalysis } from './conversation-analysis-result';
+import { parseConversationAnalysis, temperatureFromScore } from './conversation-analysis-result';
 import { normalizeAiAgentSettings } from './agent-settings';
 
 const result = {
@@ -8,6 +8,8 @@ const result = {
   summary: 'Cliente pediu visita.',
   reasoning: 'Intenção explícita de avançar.',
   next_step: 'Confirmar disponibilidade.',
+  score: 80,
+  signals: [],
 };
 
 describe('conversation analysis output validation', () => {
@@ -53,6 +55,12 @@ describe('conversation analysis output validation', () => {
     expect(parsed.summary).toHaveLength(1800);
     expect(parsed.reasoning).toHaveLength(700);
     expect(parsed.next_step).toHaveLength(700);
+  });
+  it.each([[0, 'cold'], [34, 'cold'], [35, 'warm'], [69, 'warm'], [70, 'hot'], [100, 'hot']])('uses a consistent score scale %s', (score, temperature) => {
+    expect(temperatureFromScore(score as number)).toBe(temperature);
+  });
+  it.each([-1, 101, 40.5, '72', undefined])('rejects invalid score %s', (score) => {
+    expect(() => parseConversationAnalysis(JSON.stringify({ ...result, score }))).toThrow();
   });
 });
 

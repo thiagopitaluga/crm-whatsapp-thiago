@@ -44,7 +44,7 @@ import {
 import { deleteAccountMedia } from '@/lib/storage/upload-media';
 import { sanitizePhoneForMeta } from '@/lib/whatsapp/phone-utils';
 import { TemplatePicker } from './template-picker';
-import { AiThreadBanner } from './ai-thread-banner';
+import { AiChatControls } from './ai-chat-controls';
 import { buildReplyPreview } from './reply-quote';
 import { renderTemplateBody } from '@/lib/whatsapp/template-body';
 import { toast } from 'sonner';
@@ -1165,12 +1165,8 @@ export function MessageThread({
       {/* AI auto-reply banner — take over an active bot, or resume it
           after a handoff. Renders nothing unless the account has
           auto-reply configured. */}
-      <AiThreadBanner
+      <AiChatControls
         conversationId={conversation.id}
-        disabled={conversation.ai_autoreply_disabled ?? false}
-        handoffSummary={conversation.ai_handoff_summary}
-        assignedAgentId={assignedAgentId}
-        currentUserId={user?.id}
         onChange={(patch) => {
           if ('assigned_agent_id' in patch) {
             onAssignChange(conversation.id, patch.assigned_agent_id ?? null);

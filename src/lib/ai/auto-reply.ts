@@ -14,6 +14,7 @@ import { runAiAgentTriggers } from './agent-triggers';
 import { fetchQrConnector } from '@/lib/whatsapp/qr-connector';
 import { markCloudMessageAsRead } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import { claimPendingAiReply, finishAiReply } from './reply-claim';
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -49,6 +50,7 @@ export async function dispatchInboundToAiReply(
   args: DispatchArgs
 ): Promise<void> {
   const { accountId, conversationId, contactId, configOwnerUserId } = args;
+  let sourceMessageId: string | null = null;
 
   try {
     const db = supabaseAdmin();
@@ -97,7 +99,7 @@ export async function dispatchInboundToAiReply(
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_control_updated_at, status')
       .eq('id', conversationId)
       .maybeSingle();
     if (convErr || !conv) return;
@@ -172,11 +174,18 @@ export async function dispatchInboundToAiReply(
       trainingExamples,
     });
 
+    sourceMessageId = await claimPendingAiReply(db, accountId, conversationId);
+    if (!sourceMessageId) return;
+
     const { text, handoff, usage } = await generateReply({
       config,
       systemPrompt,
       messages,
     });
+
+    const { data: currentControl } = await db.from('conversations').select('assigned_agent_id,ai_autoreply_disabled,ai_control_updated_at,status').eq('id', conversationId).eq('account_id', accountId).maybeSingle();
+    const { data: currentInbound } = await db.from('messages').select('id').eq('conversation_id', conversationId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
+    if (!currentControl || currentControl.assigned_agent_id || currentControl.ai_autoreply_disabled || currentControl.status === 'closed' || currentControl.ai_control_updated_at !== conv.ai_control_updated_at || currentInbound?.id !== sourceMessageId) { await finishAiReply(db, conversationId, sourceMessageId, 'cancelled'); return; }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -214,6 +223,7 @@ export async function dispatchInboundToAiReply(
         update.assigned_agent_id = config.handoffAgentId;
       }
       await db.from('conversations').update(update).eq('id', conversationId);
+      await finishAiReply(db, conversationId, sourceMessageId, 'handoff');
       return;
     }
 
@@ -230,6 +240,7 @@ export async function dispatchInboundToAiReply(
       }
     );
     if (claimErr) {
+      await finishAiReply(db, conversationId, sourceMessageId, 'failed');
       // A real error here (vs. losing the cap race) is almost always a
       // deploy issue — e.g. `claim_ai_reply_slot` not EXECUTE-able by the
       // service role, or the migration not applied. Log it loudly: a
@@ -237,7 +248,7 @@ export async function dispatchInboundToAiReply(
       console.error('[ai auto-reply] claim_ai_reply_slot failed:', claimErr);
       return;
     }
-    if (claimed !== true) return; // lost the per-conversation cap race
+    if (claimed !== true) { await finishAiReply(db, conversationId, sourceMessageId, 'cancelled'); return; }
 
     if (config.agentSettings.confirmReadBeforeReply) {
       await markLatestInboundAsRead({ db, accountId, conversationId, contactId, channel });
@@ -256,6 +267,13 @@ export async function dispatchInboundToAiReply(
       : [text];
     let sent: Awaited<ReturnType<typeof engineSendText>> | null = null;
     for (let index = 0; index < blocks.length; index++) {
+      const { data: control } = await db.from('conversations').select('ai_autoreply_disabled,assigned_agent_id,status,ai_control_updated_at').eq('id', conversationId).eq('account_id', accountId).maybeSingle();
+      let newestQuery = db.from('messages').select('id').eq('conversation_id', conversationId);
+      if (index > 0) newestQuery = newestQuery.eq('sender_type', 'customer');
+      const { data: newest } = await newestQuery.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
+      if (!control || control.ai_autoreply_disabled || control.assigned_agent_id || control.status === 'closed' || control.ai_control_updated_at !== conv.ai_control_updated_at || newest?.id !== sourceMessageId) {
+        await finishAiReply(db, conversationId, sourceMessageId, index > 0 ? 'sent' : 'cancelled'); return;
+      }
       if (index > 0 && config.agentSettings.pauseBetweenBlocksMs > 0)
         await new Promise((resolve) => setTimeout(resolve, config.agentSettings.pauseBetweenBlocksMs));
       sent = await engineSendText({
@@ -268,6 +286,7 @@ export async function dispatchInboundToAiReply(
       });
     }
     if (!sent) return;
+    await finishAiReply(db, conversationId, sourceMessageId, 'sent');
     if (
       config.agentSettings.followUpEnabled &&
       config.agentSettings.followUpDelaysHours.length > 0
@@ -286,6 +305,8 @@ export async function dispatchInboundToAiReply(
       });
     }
   } catch (err) {
+    if (sourceMessageId) await finishAiReply(supabaseAdmin(), conversationId, sourceMessageId, 'failed');
+    if (sourceMessageId) await supabaseAdmin().from('conversations').update({ ai_autoreply_disabled: true, ai_handoff_summary: 'A IA não conseguiu concluir a resposta. Revise a conversa e a conexão do agente.' }).eq('id', conversationId).eq('account_id', accountId).eq('ai_autoreply_disabled', false).is('assigned_agent_id', null);
     console.error('[ai auto-reply] dispatch failed:', err);
   }
 }

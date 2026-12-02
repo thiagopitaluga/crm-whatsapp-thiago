@@ -16,6 +16,7 @@ import { ingestExternalWhatsAppMessage } from '@/lib/leads/ingest';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { logAiUsage } from './usage';
 import { supabaseAdmin } from './admin-client';
+import { claimPendingAiReply, finishAiReply } from './reply-claim';
 
 type Filter = { field?: string; operator?: string; value?: string };
 type TriggerRow = {
@@ -229,6 +230,8 @@ export async function runAiAgentTriggers(event: AiAgentTriggerEvent): Promise<bo
     contact_email: contact?.email ?? '', contact_phone: contact?.phone ?? '',
   };
   let consumedReply = false;
+  let claimedReplySource: string | null = null;
+  let replyClaimAttempted = false;
   for (const raw of rows) {
     const trigger = raw as unknown as TriggerRow;
     const customerMessage = ['send_message', 'send_media'].includes(trigger.action_type);
@@ -258,6 +261,10 @@ export async function runAiAgentTriggers(event: AiAgentTriggerEvent): Promise<bo
           if (latest?.id !== event.sourceMessageId) continue;
         }
       }
+      if (customerMessage && event.eventType === 'new_message') {
+        if (!replyClaimAttempted) { replyClaimAttempted = true; claimedReplySource = await claimPendingAiReply(event.db, event.accountId, event.conversationId); }
+        if (!claimedReplySource) continue;
+      }
       const sent = await runAction(event, trigger);
       consumedReply ||= sent;
       const { error: countError } = await event.db.rpc('increment_ai_agent_trigger_execution', { p_trigger_id: trigger.id });
@@ -267,6 +274,7 @@ export async function runAiAgentTriggers(event: AiAgentTriggerEvent): Promise<bo
       if (event.crmOnly) throw err;
     }
   }
+  if (claimedReplySource) await finishAiReply(event.db, event.conversationId, claimedReplySource, consumedReply ? 'sent' : 'failed');
   return consumedReply;
 }
 

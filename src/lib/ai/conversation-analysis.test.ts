@@ -44,6 +44,8 @@ const output = {
   summary: 'Pediu uma visita.',
   reasoning: 'Intenção explícita.',
   next_step: 'Confirmar horário.',
+  score: 80,
+  signals: [],
 };
 
 function database({
@@ -121,6 +123,12 @@ beforeEach(() => {
 });
 
 describe('CRM conversation analysis', () => {
+  it('only saves customer quotes actually present in the conversation', async () => {
+    const { db, rpc } = database();
+    mocks.generate.mockResolvedValue({ text: JSON.stringify({ ...output, signals: ['Quero visitar amanhã.', 'Já paguei o imóvel.'] }), usage: null });
+    await analyzeConversation(db, 'account', 'conversation', config());
+    expect(rpc).toHaveBeenCalledWith('save_ai_lead_score', expect.objectContaining({ p_score: 80, p_signals: ['Quero visitar amanhã.'] }));
+  });
   it('analyzes assigned conversations without enabling replies or executing actions', async () => {
     const { db, rpc } = database({ assigned: true });
     const counts = await processConversationAnalysisJobs(db);
@@ -128,7 +136,7 @@ describe('CRM conversation analysis', () => {
     expect(mocks.generate).toHaveBeenCalledOnce();
     expect(mocks.triggers).not.toHaveBeenCalled();
     expect(rpc).toHaveBeenCalledWith(
-      'save_ai_conversation_analysis',
+      'save_ai_lead_score',
       expect.objectContaining({
         p_expected_contact_temperature: 'warm',
         p_expected_deals: [{ id: 'deal', temperature: 'cold' }],

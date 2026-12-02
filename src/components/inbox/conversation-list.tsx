@@ -1,5 +1,6 @@
 'use client';
 import { InboxChannelTabs } from './inbox-channel-tabs';
+import { resolveAiChatStatus, AI_CHAT_LABELS, type AiChannelStatus } from '@/lib/ai/chat-status';
 import {
   Dialog,
   DialogContent,
@@ -110,6 +111,17 @@ export function ConversationList({
     initialUnreadOnly ? 'unread' : 'all'
   );
   const { accountId, accountRole, user } = useAuth();
+  const [aiChannels, setAiChannels] = useState<AiChannelStatus[]>([]);
+  const aiConversationRef = useRef({ conversations, onConversationsLoaded });
+  useEffect(() => { aiConversationRef.current = { conversations, onConversationsLoaded }; }, [conversations, onConversationsLoaded]);
+  useEffect(() => {
+    const controller = new AbortController(); setAiChannels([]);
+    const load = async () => { try { const response = await fetch('/api/ai/status', { cache: 'no-store', signal: controller.signal }); if (response.ok) { const payload = await response.json(); if (!controller.signal.aborted) setAiChannels(payload.channels ?? []); } } catch { /* Keep inbox usable when AI status is unavailable. */ } };
+    void load(); const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60_000);
+    const change = (event: Event) => { void load(); const { conversationId, patch } = (event as CustomEvent).detail ?? {}; const current = aiConversationRef.current; if (conversationId && patch) current.onConversationsLoaded(current.conversations.map((item) => item.id === conversationId ? { ...item, ...patch } : item)); };
+    window.addEventListener('crm-ai-control-updated', change);
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('crm-ai-control-updated', change); };
+  }, [accountId, resyncToken]);
   const [assignee, setAssignee] = useState(initialMineOnly ? 'mine' : '');
   const [connection, setConnection] = useState('');
   const [pipelineId, setPipelineId] = useState('');
@@ -885,6 +897,7 @@ export function ConversationList({
                 onStatus={() => void quickStatus(conv)}
                 onAssign={(id) => void quickAssign(conv, id)}
                 onTag={(tag) => void quickTag(conv, tag)}
+                aiChannels={aiChannels}
               />
             ))}
           </div>
@@ -895,6 +908,7 @@ export function ConversationList({
 }
 
 interface ConversationItemProps {
+  aiChannels: AiChannelStatus[];
   conversation: Conversation;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
@@ -908,6 +922,7 @@ interface ConversationItemProps {
 }
 
 function ConversationItem({
+  aiChannels,
   conversation,
   isActive,
   onSelect,
@@ -1016,6 +1031,7 @@ function ConversationItem({
               ? 'Instagram'
               : 'WhatsApp'}
           </span>
+          {conversation.inbox_channel !== 'instagram' && aiChannels.some((profile) => profile.configured) && <span className={cn('ml-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px]', { 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400': resolveAiChatStatus(conversation, aiChannels) === 'active', 'bg-amber-500/10 text-amber-600 dark:text-amber-400': resolveAiChatStatus(conversation, aiChannels) === 'paused', 'bg-red-500/10 text-red-600 dark:text-red-400': resolveAiChatStatus(conversation, aiChannels) === 'needs_human', 'bg-muted text-muted-foreground': resolveAiChatStatus(conversation, aiChannels) === 'off' })} title={conversation.ai_handoff_summary || AI_CHAT_LABELS[resolveAiChatStatus(conversation, aiChannels)]}><span className="size-1.5 rounded-full bg-current" />{AI_CHAT_LABELS[resolveAiChatStatus(conversation, aiChannels)]}</span>}
         </div>
       </button>
       {canAct && (

@@ -324,9 +324,10 @@ export default function PipelinesPage() {
         .eq('pipeline_id', pipelineId)
         .eq('account_id', accountId)
         .order('created_at', { ascending: false });
-      const [{ data, error }, unansweredIds] = await Promise.all([
+      const [{ data, error }, unansweredIds, aiScores] = await Promise.all([
         query,
         loadUnansweredDealIds(pipelineId),
+        fetch(`/api/ai/lead-scores?pipeline_id=${encodeURIComponent(pipelineId)}`, { cache: 'no-store' }).then(async (response) => response.ok ? (await response.json()).scores : {}).catch(() => ({})),
       ]);
       if (error) {
         console.error('Failed to load Kanban deals:', error);
@@ -359,6 +360,7 @@ export default function PipelinesPage() {
         return {
           ...row,
           needs_reply: unansweredIds?.has(row.id) ?? false,
+          ai_analysis: row.contact_id ? aiScores?.[row.contact_id] : undefined,
           stage_entered_at: stageEntries.get(row.id) ?? row.created_at,
           contact: contact
             ? {
@@ -551,6 +553,18 @@ export default function PipelinesPage() {
     if (!selectedPipelineId) return;
     setDeals(await loadDeals(selectedPipelineId));
   }, [loadDeals, selectedPipelineId]);
+
+  useEffect(() => {
+    const refresh = () => { void refreshDeals(); };
+    window.addEventListener('crm-ai-analysis-updated', refresh);
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      if (document.hidden || !selectedPipelineId) return;
+      void fetch(`/api/ai/lead-scores?pipeline_id=${encodeURIComponent(selectedPipelineId)}`, { cache: 'no-store', signal: controller.signal })
+        .then(async (response) => { if (!response.ok) return; const payload = await response.json(); if (!controller.signal.aborted) setDeals((current) => current.map((deal) => ({ ...deal, ai_analysis: deal.contact_id ? payload.scores?.[deal.contact_id] : undefined }))); }).catch(() => {});
+    }, 60_000);
+    return () => { controller.abort(); window.removeEventListener('crm-ai-analysis-updated', refresh); window.clearInterval(timer); };
+  }, [refreshDeals, selectedPipelineId, accountId]);
 
   useEffect(() => {
     if (!selectedPipelineId) return;

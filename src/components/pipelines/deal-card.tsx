@@ -29,6 +29,7 @@ import { formatCurrency } from '@/lib/currency';
 import { cardNotes } from '@/lib/contacts/card-notes';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { LeadTemperature } from './lead-temperature';
 import {
   Dialog,
   DialogContent,
@@ -301,6 +302,7 @@ export function DealCard({
           </div>
         )}
 
+        {deal.ai_analysis?.enabled && !isOverlay && <LeadTemperature key={deal.ai_analysis.conversation_id} preview={deal.ai_analysis} contactName={contactName} />}
         {layout.show_assignee && assigneeName ? (
           <div
             className="text-muted-foreground mt-2 flex min-w-0 items-center gap-1.5 text-[11px]"

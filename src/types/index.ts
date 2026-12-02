@@ -411,6 +411,7 @@ export interface PipelineStage {
 export type DealStatus = 'open' | 'won' | 'lost';
 
 export interface Deal {
+  ai_analysis?: import('@/lib/ai/conversation-analysis-result').LeadTemperaturePreview;
   stage_entered_at?: string;
   /** Derived from inbound messages after the last successful reply. */
   needs_reply?: boolean;

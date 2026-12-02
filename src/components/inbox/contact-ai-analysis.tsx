@@ -4,9 +4,9 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
-import type { ConversationAnalysisResult } from '@/lib/ai/conversation-analysis-result';
+import type { StoredConversationAnalysis } from '@/lib/ai/conversation-analysis-result';
 
-type Analysis = ConversationAnalysisResult & { analyzed_at: string };
+type Analysis = StoredConversationAnalysis;
 const temperatures = { cold: 'Frio', warm: 'Morno', hot: 'Quente' };
 const qualities = {
   low: 'Baixa',
@@ -30,6 +30,8 @@ export function ContactAiAnalysis({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const endpoint = `/api/ai/conversations/${encodeURIComponent(conversationId)}/analysis`;
+  const effectiveTemperature = analysis?.corrected_temperature ?? analysis?.temperature;
+  const effectiveScore = analysis?.corrected_score ?? analysis?.score;
   const load = useCallback(
     async (signal: AbortSignal) => {
       try {
@@ -122,9 +124,10 @@ export function ContactAiAnalysis({
           <div className="flex flex-wrap gap-2 text-[11px]">
             <span className="bg-background rounded-full border px-2 py-1">
               Temperatura:{' '}
-              {analysis.temperature
-                ? temperatures[analysis.temperature]
+              {effectiveTemperature
+                ? temperatures[effectiveTemperature]
                 : 'Não avaliada'}
+              {effectiveScore != null && ` · ${effectiveScore}`}
             </span>
             <span className="bg-background rounded-full border px-2 py-1">
               Qualidade: {qualities[analysis.quality]}
