@@ -36,6 +36,7 @@ import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
 import { AiTrainingReview } from '@/components/agents/ai-training-review';
 import { AiAgentTriggers } from '@/components/agents/ai-agent-triggers';
+import { AiLocalConfig } from '@/components/agents/ai-local-config';
 import { AI_PROVIDER_DEFAULT_MODEL, AI_PROVIDER_MODELS } from '@/lib/ai/defaults';
 import type { AiProvider } from '@/lib/ai/types';
 import {
@@ -346,6 +347,7 @@ export function AiConfig({
       )}
 
       <div className="space-y-6">
+        {section === 'agents' && canEdit && <AiLocalConfig disabled={disabled} onSaved={()=>void fetchConfig()} />}
         {section === 'agents' && <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">

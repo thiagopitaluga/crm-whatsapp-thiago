@@ -3,7 +3,7 @@ const h = vi.hoisted(() => ({ worker: vi.fn() }));
 vi.mock('@/lib/ai/pipeline-analysis', () => ({
   processPipelineAnalysis: h.worker,
 }));
-vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: () => ({}) }));
+vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: () => ({from:()=>({delete:()=>({lt:async()=>({error:null})})})}) }));
 vi.mock('@/lib/ai/autotraining', () => ({
   processAutoTraining: vi.fn().mockResolvedValue({ processed: 0 }),
 }));

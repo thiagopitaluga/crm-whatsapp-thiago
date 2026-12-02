@@ -21,6 +21,8 @@ export interface AiConfig {
   provider: AiProvider;
   model: string;
   apiKey: string;
+  /** Outbound-only PC connector. Cloud credentials never reach the PC. */
+  localConnection?: { accountId: string; id: string; model: string; fallbackEnabled: boolean };
   systemPrompt: string | null;
   isActive: boolean;
   autoReplyEnabled: boolean;
@@ -48,6 +50,8 @@ export interface ChatMessage {
  * the provider didn't return usage. Logged to `ai_usage_log`.
  */
 export interface AiUsage {
+  provider?: AiProvider | 'ollama';
+  model?: string;
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;

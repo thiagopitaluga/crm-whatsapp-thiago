@@ -17,7 +17,7 @@ export async function GET() {
       supabase
         .from('ai_configs')
         .select(
-          'api_key,is_active,auto_reply_enabled,auto_reply_max_per_conversation,agent_settings,automation_paused,chat_paused,crm_paused'
+          'api_key,is_active,auto_reply_enabled,auto_reply_max_per_conversation,agent_settings,automation_paused,chat_paused,crm_paused,local_enabled,local_connection_id,local_model'
         )
         .eq('account_id', accountId)
         .maybeSingle(),
@@ -31,7 +31,7 @@ export async function GET() {
     if (config.error) throw config.error;
     if (agents.error) throw agents.error;
     const data = config.data;
-    const configured = Boolean(data?.api_key);
+    const configured = Boolean(data?.api_key || (data?.local_enabled && data?.local_connection_id && data?.local_model));
     const { chatPaused, crmPaused } = aiAutomationScopes(data);
     const profiles = agents.data?.length
       ? agents.data.map((profile) => ({
@@ -93,11 +93,11 @@ export async function PATCH(request: Request) {
       );
     const { data, error } = await supabase
       .from('ai_configs')
-      .select('api_key')
+      .select('api_key,local_enabled,local_connection_id,local_model')
       .eq('account_id', accountId)
       .maybeSingle();
     if (error) throw error;
-    if (!data?.api_key)
+    if (!data?.api_key && !(data?.local_enabled && data?.local_connection_id && data?.local_model))
       return NextResponse.json(
         { error: 'Configure uma chave em Agentes de IA antes de ligar a IA.' },
         { status: 409 }

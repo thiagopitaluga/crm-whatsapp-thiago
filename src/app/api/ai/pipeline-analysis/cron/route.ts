@@ -22,6 +22,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   try {
     const db = supabaseAdmin();
+    // Also clear expired transport if a PC is never connected again.
+    const cleanup = await db.from('ai_local_jobs').delete().lt('expires_at',new Date().toISOString());
+    if(cleanup.error)console.error('[local AI] expired transport cleanup failed');
     const [pipeline, training] = await Promise.all([
       processPipelineAnalysis(db),
       processAutoTraining(db).catch(() => ({

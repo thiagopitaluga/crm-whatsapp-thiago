@@ -8,6 +8,7 @@ import {
 import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults'
 import { generateOpenAi } from './providers/openai'
 import { generateAnthropic } from './providers/anthropic'
+import { generateLocalReply } from './local-bridge'
 
 export interface GenerateArgs {
   config: AiConfig
@@ -24,6 +25,17 @@ export interface GenerateArgs {
  */
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
   const { config, systemPrompt, messages } = args
+  if(config.localConnection){
+    try{
+      const local=await generateLocalReply({connection:config.localConnection,systemPrompt,messages,maxTokens:config.agentSettings.maxTokens,creativity:config.agentSettings.creativity});
+      return parseGeneration(local.text,local.usage);
+    }catch(error){
+      if(!config.localConnection.fallbackEnabled || !config.apiKey)throw error;
+      // Only the explicitly enabled cloud fallback can receive this request.
+      // Never fall back after a successful local answer (no double replies).
+      return generateReply({...args,config:{...config,localConnection:undefined}});
+    }
+  }
   const timeoutMs = aiRequestTimeoutMs()
   const providerArgs = {
     apiKey: config.apiKey,

@@ -28,6 +28,7 @@ export function estimateTextCostUsd(row: {
   prompt_tokens: number;
   completion_tokens: number;
 }): number | null {
+  if(row.provider==='ollama' && Number.isFinite(row.prompt_tokens) && Number.isFinite(row.completion_tokens) && row.prompt_tokens>=0 && row.completion_tokens>=0)return 0;
   const price = PRICES[`${row.provider}:${row.model}`];
   if (
     !price ||

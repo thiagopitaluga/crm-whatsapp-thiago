@@ -35,6 +35,24 @@ const ROW = {
 }
 
 describe('loadAiConfig requireActive', () => {
+  it('loads an independently configured local engine without a cloud key',async()=>{
+    const result=await loadAiConfig(dbReturning({...ROW,api_key:null,local_enabled:true,local_connection_id:'pc',local_model:'qwen3:1.7b',local_fallback_enabled:false}),'acct',{requireActive:false});
+    expect(result?.localConnection).toEqual({accountId:'acct',id:'pc',model:'qwen3:1.7b',fallbackEnabled:false});
+    expect(result?.apiKey).toBe('');
+  });
+  it('keeps CRM decisions on the configured cloud provider until the local CRM scope is explicitly enabled',async()=>{
+    const row={...ROW,local_enabled:true,local_connection_id:'pc',local_model:'qwen3:1.7b'};
+    const cloud=await loadAiConfig(dbReturning(row),'acct',{requireActive:false,automationScope:'crm'});
+    expect(cloud?.localConnection).toBeUndefined();
+    const local=await loadAiConfig(dbReturning({...row,local_crm_enabled:true}),'acct',{requireActive:false,automationScope:'crm'});
+    expect(local?.localConnection?.id).toBe('pc');
+  });
+  it('preserves cloud credentials and independent pause controls in local mode',async()=>{
+    const row={...ROW,is_active:true,chat_paused:true,crm_paused:false,local_enabled:true,local_connection_id:'pc',local_model:'qwen3:1.7b',local_fallback_enabled:true};
+    expect(await loadAiConfig(dbReturning(row),'acct')).toBeNull();
+    const result=await loadAiConfig(dbReturning(row),'acct',{requireActive:false});
+    expect(result?.apiKey).toBe('plain:enc-key');expect(result?.localConnection?.fallbackEnabled).toBe(true);
+  });
   it('keeps CRM analysis running while chat replies are paused',async()=>{
     const row={...ROW,is_active:true,chat_paused:true,crm_paused:false,agent_settings:{crmActionsEnabled:true,enabledChannels:['whatsapp_evolution']}};
     expect(await loadAiConfig(dbReturning(row),'acct')).toBeNull();

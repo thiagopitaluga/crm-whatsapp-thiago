@@ -188,11 +188,11 @@ export async function POST(request: Request) {
     // Reuse the stored key when the form didn't send a fresh one.
     const { data: existing } = await supabase
       .from('ai_configs')
-      .select('id, provider, model, api_key')
+      .select('id, provider, model, api_key, local_enabled')
       .eq('account_id', accountId)
       .maybeSingle();
 
-    let apiKeyPlain: string;
+    let apiKeyPlain = '';
     if (rawKey) {
       apiKeyPlain = rawKey;
     } else if (existing?.api_key) {
@@ -203,7 +203,7 @@ export async function POST(request: Request) {
           'Stored API key could not be decrypted — re-enter your key.'
         );
       }
-    } else {
+    } else if (!existing?.local_enabled) {
       return bad('api_key is required');
     }
 
@@ -217,7 +217,7 @@ export async function POST(request: Request) {
       provider !== existing.provider ||
       model !== existing.model;
 
-    if (credentialsChanged) {
+    if (credentialsChanged && apiKeyPlain) {
       try {
         await validateAiCredentials({
           provider,

@@ -9,6 +9,11 @@ function fakeDb() {
 }
 
 describe('logAiUsage', () => {
+  it('attributes local tokens to Ollama instead of billing them to the saved cloud provider',async()=>{
+    const {db,insert}=fakeDb();
+    await logAiUsage(db,{accountId:'acct',conversationId:null,mode:'draft',provider:'openai',model:'gpt-test',usage:{promptTokens:2,completionTokens:3,totalTokens:5,provider:'ollama',model:'qwen3:1.7b'}});
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({provider:'ollama',model:'qwen3:1.7b',total_tokens:5}));
+  });
   it('inserts a row mapping normalized usage to the log columns', async () => {
     const { db, insert, from } = fakeDb()
     await logAiUsage(db, {

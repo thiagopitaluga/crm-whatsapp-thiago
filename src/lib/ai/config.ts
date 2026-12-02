@@ -18,10 +18,15 @@ interface AiConfigRow {
   handoff_agent_id: string | null;
   embeddings_api_key: string | null;
   agent_settings?: unknown;
+  local_enabled?: boolean;
+  local_connection_id?: string | null;
+  local_model?: string | null;
+  local_fallback_enabled?: boolean;
+  local_crm_enabled?: boolean;
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, agent_settings, automation_paused, chat_paused, crm_paused';
+  'provider, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, agent_settings, automation_paused, chat_paused, crm_paused, local_enabled, local_connection_id, local_model, local_fallback_enabled, local_crm_enabled';
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -85,7 +90,9 @@ export async function loadAiConfig(
   // Defensive: the column is NOT NULL, but a partial write / manual DB
   // edit could leave it empty. Treat a missing key as "not configured"
   // rather than letting decrypt() throw on null.
-  if (!row.api_key) return null;
+  const crmRequest=opts.purpose==='crm' || ['crm','any','both'].includes(opts.automationScope??'');
+  const local = Boolean(row.local_enabled && row.local_connection_id && row.local_model && (!crmRequest || row.local_crm_enabled));
+  if (!row.api_key && !local) return null;
 
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not
@@ -109,12 +116,20 @@ export async function loadAiConfig(
     agentSettings.enabledChannels = channelKeys.filter((v): v is string => typeof v === 'string');
   }
   if (opts.purpose === 'crm' && opts.channel && !agentSettings.enabledChannels.some((key) => aiChannelsOverlap(key, opts.channel!))) return null;
+  let cloudKey='';
+  if(row.api_key){
+    try{cloudKey=decrypt(row.api_key);}catch(error){
+      if(!local)throw error;
+      console.error('[ai config] cloud fallback key unavailable; local engine remains usable');
+    }
+  }
   return {
     agentId: typeof agentProfile?.id === 'string' ? agentProfile.id : undefined,
     agentName: typeof agentProfile?.name === 'string' ? agentProfile.name : agentSettings.name,
     provider: row.provider,
     model: agentSettings.responseModel || row.model,
-    apiKey: decrypt(row.api_key),
+    apiKey: cloudKey,
+    ...(local ? {localConnection:{accountId,id:row.local_connection_id!,model:row.local_model!,fallbackEnabled:row.local_fallback_enabled === true}} : {}),
     systemPrompt: agentProfile && typeof agentProfile.system_prompt === 'string'
       ? agentProfile.system_prompt
       : row.system_prompt,

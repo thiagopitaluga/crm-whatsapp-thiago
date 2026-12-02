@@ -4,8 +4,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === '/planos') return NextResponse.next({ request })
-  // The schedulers authenticate with CRON_SECRET, not a browser session.
+  // Schedulers and the PC connector authenticate with their own server tokens.
   if (
+    request.nextUrl.pathname === '/api/ai/local/worker' ||
     request.nextUrl.pathname === '/api/whatsapp/group-broadcasts/cron' ||
     request.nextUrl.pathname === '/api/whatsapp/evolution-campaigns/cron' ||
     request.nextUrl.pathname === '/api/meta-ads/reports/cron' ||

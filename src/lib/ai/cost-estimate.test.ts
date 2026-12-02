@@ -7,6 +7,10 @@ const row = {
   completion_tokens: 1_000_000,
 };
 describe('AI cost estimates', () => {
+  it('records zero API charge for local inference while rejecting invalid counts',()=>{
+    expect(estimateTextCostUsd({...row,provider:'ollama',model:'qwen3:1.7b'})).toBe(0);
+    expect(estimateTextCostUsd({...row,provider:'ollama',prompt_tokens:-1})).toBeNull();
+  });
   it('prices input and output separately using standard USD rates', () => {
     expect(estimateTextCostUsd(row)).toBe(5.25);
   });
