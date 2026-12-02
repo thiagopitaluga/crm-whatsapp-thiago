@@ -23,6 +23,8 @@ async function report(body) {
   });
   if (r.status === 401) {
     stopped = true;
+    // Tell the launcher not to reconnect a deliberately revoked credential.
+    process.exitCode = 78;
     throw new Error('Connection revoked');
   }
   if (!r.ok) throw new Error('Connector request failed');
