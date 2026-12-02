@@ -1,0 +1,31 @@
+import { timingSafeEqual } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/ai/admin-client';
+import { processPipelineAnalysis } from '@/lib/ai/pipeline-analysis';
+export const maxDuration = 240;
+export async function GET(request: Request) {
+  const expected =
+    process.env.AUTOMATION_CRON_SECRET || process.env.CRON_SECRET;
+  const supplied =
+    request.headers.get('x-cron-secret') ||
+    request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
+    '';
+  if (!expected)
+    return NextResponse.json(
+      { error: 'Worker não configurado.' },
+      { status: 503 }
+    );
+  const a = Buffer.from(expected),
+    b = Buffer.from(supplied);
+  if (a.length !== b.length || !timingSafeEqual(a, b))
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    return NextResponse.json(await processPipelineAnalysis(supabaseAdmin()));
+  } catch (error) {
+    console.error('[pipeline AI] worker failed', error);
+    return NextResponse.json(
+      { error: 'Falha no processamento de análises.' },
+      { status: 500 }
+    );
+  }
+}

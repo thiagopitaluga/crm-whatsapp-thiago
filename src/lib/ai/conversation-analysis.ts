@@ -208,6 +208,9 @@ export async function processConversationAnalysisJobs(
       if (result.error) throw result.error;
     };
     try {
+      const {data: batchLease,error: batchError}=await db.from('ai_pipeline_analysis_items').select('deal_id').eq('conversation_id',job.conversation_id).eq('status','processing').gt('lease_until',new Date().toISOString()).limit(1).maybeSingle();
+      if (batchError) throw batchError;
+      if (batchLease) {await finish('pending');counts.skipped++;continue;}
       const { data: conversation, error: conversationError } = await db
         .from('conversations')
         .select(
@@ -250,7 +253,9 @@ export async function processConversationAnalysisJobs(
         counts.skipped++;
         continue;
       }
-      if (config.agentSettings.conversationAnalysisEnabled)
+      const {data: cachedAnalysis,error: cachedError}=await db.from('ai_conversation_analyses').select('source_message_id').eq('conversation_id',job.conversation_id).eq('account_id',job.account_id).maybeSingle();
+      if (cachedError) throw cachedError;
+      if (config.agentSettings.conversationAnalysisEnabled && cachedAnalysis?.source_message_id!==job.source_message_id)
         await analyzeConversation(
           db,
           job.account_id,

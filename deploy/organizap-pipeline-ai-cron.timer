@@ -1,0 +1,10 @@
+[Unit]
+Description=Continue Organizap pipeline AI analysis
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=15s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target

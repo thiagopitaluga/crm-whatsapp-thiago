@@ -53,6 +53,8 @@ function database({
   fresh = true,
   saved = true,
   claimed = true,
+  batchProcessing = false,
+  cached = false,
 } = {}) {
   const updates: unknown[] = [];
   const rpc = vi.fn().mockResolvedValue({ data: saved, error: null });
@@ -72,7 +74,8 @@ function database({
       if (table === 'contacts') return { temperature: 'warm' };
       if (table === 'deals') return [{ id: 'deal', temperature: 'cold' }];
       if (table === 'ai_conversation_analyses')
-        return { ...output, analyzed_at: new Date().toISOString() };
+        return { ...output, source_message_id:cached?'message':undefined, analyzed_at: new Date().toISOString() };
+      if (table === 'ai_pipeline_analysis_items') return batchProcessing?{deal_id:'deal'}:null;
       if (table === 'ai_conversation_analysis_jobs')
         return mutation
           ? claimed
@@ -91,6 +94,7 @@ function database({
       select: () => chain,
       eq: () => chain,
       lte: () => chain,
+      gt: () => chain,
       order: () => chain,
       limit: () => chain,
       update: (value: Record<string, unknown>) => {
@@ -123,6 +127,17 @@ beforeEach(() => {
 });
 
 describe('CRM conversation analysis', () => {
+  it('defers a live job while the batch worker owns the conversation', async () => {
+    const {db,updates}=database({batchProcessing:true});
+    expect((await processConversationAnalysisJobs(db)).skipped).toBe(1);
+    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(updates).toContainEqual(expect.objectContaining({status:'pending'}));
+  });
+  it('reuses a current batch analysis without charging for another generation', async () => {
+    const {db}=database({cached:true});
+    expect((await processConversationAnalysisJobs(db)).processed).toBe(1);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
   it('only saves customer quotes actually present in the conversation', async () => {
     const { db, rpc } = database();
     mocks.generate.mockResolvedValue({ text: JSON.stringify({ ...output, signals: ['Quero visitar amanhã.', 'Já paguei o imóvel.'] }), usage: null });

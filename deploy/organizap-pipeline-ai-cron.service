@@ -1,0 +1,14 @@
+[Unit]
+Description=Analyze Organizap sales pipeline cards
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/organizap/pipeline-ai-cron.env
+ExecStart=/usr/bin/curl --fail --silent --show-error --max-time 225 --header "Authorization: Bearer ${PIPELINE_AI_CRON_SECRET}" https://organizap.tpxdigital.com/api/ai/pipeline-analysis/cron
+TimeoutStartSec=240
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

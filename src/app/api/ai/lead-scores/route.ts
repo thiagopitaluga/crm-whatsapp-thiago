@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const pipelineId = new URL(request.url).searchParams.get('pipeline_id');
     if (!pipelineId || !/^[0-9a-f-]{36}$/i.test(pipelineId))
       return NextResponse.json({ error: 'Funil inválido.' }, { status: 400 });
-    const [deals, config, agents] = await Promise.all([
+    const [deals, config, agents, batchControl] = await Promise.all([
       supabase
         .from('deals')
         .select('contact_id')
@@ -24,8 +24,9 @@ export async function GET(request: Request) {
         .from('ai_agents')
         .select('id,settings,channel_keys,is_default,is_active')
         .eq('account_id', accountId),
+      supabase.from('ai_pipeline_analysis_controls').select('enabled').eq('pipeline_id',pipelineId).eq('account_id',accountId).maybeSingle(),
     ]);
-    for (const result of [deals, config, agents])
+    for (const result of [deals, config, agents, batchControl])
       if (result.error) throw result.error;
     const scores: Record<string, LeadTemperaturePreview> = {};
     if (!config.data?.api_key) return NextResponse.json({ scores });
@@ -81,12 +82,12 @@ export async function GET(request: Request) {
           agent?.settings ?? config.data.agent_settings
         );
         const channels = agent?.channel_keys ?? settings.enabledChannels;
+        const analysis = byConversation.get(conversation.id);
         if (
-          !settings.conversationAnalysisEnabled ||
+          (!settings.conversationAnalysisEnabled && !batchControl.data?.enabled && !analysis) ||
           !channels.some((key: string) => key === channel || key === family)
         )
           continue;
-        const analysis = byConversation.get(conversation.id);
         scores[conversation.contact_id] = {
           enabled: true,
           conversation_id: conversation.id,

@@ -1,4 +1,5 @@
 'use client';
+import { PipelineAiAnalysisControl } from '@/components/pipelines/ai-analysis-control';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -1262,7 +1263,8 @@ export default function PipelinesPage() {
           </DropdownMenu>
         </div>
 
-        <div className="order-3 ml-auto flex items-center gap-2">
+        <div className="order-3 ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+          {selectedPipeline && <PipelineAiAnalysisControl key={selectedPipeline.id} pipelineId={selectedPipeline.id} canEdit={canEditSettings} onUpdated={refreshDeals}/>}
           {selectedPipeline && (
             <Button
               type="button"
