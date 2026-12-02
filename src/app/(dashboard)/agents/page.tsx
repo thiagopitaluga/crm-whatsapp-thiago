@@ -137,7 +137,7 @@ export default function AgentsPage() {
           </TabsTrigger>
           {canViewUsage && (
             <TabsTrigger value="usage" className="h-auto flex-none rounded-md px-2.5 py-2 text-sm hover:bg-muted data-active:text-brand-ink after:bg-primary">
-              <BarChart3 className="h-4 w-4" />Uso
+              <BarChart3 className="h-4 w-4" />Consumo e créditos
             </TabsTrigger>
           )}
         </TabsList>
