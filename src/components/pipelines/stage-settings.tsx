@@ -185,8 +185,7 @@ export function StageSettingsButton({
                   <p className="text-muted-foreground text-xs">
                     A IA avalia as mensagens recebidas quando o agendador
                     processa a fila. Quando mais de uma condição for atendida,
-                    prevalece a primeira etapa na ordem do funil. Exige provedor
-                    de IA ativo; conversas pausadas ou assumidas por uma pessoa
+                    prevalece a primeira etapa na ordem do funil. Ative “Executar ações configuradas no CRM” em Agentes de IA e conecte o canal ao agente. Conversas pausadas ou assumidas por uma pessoa
                     são preservadas. A condição sem resposta avança somente para
                     etapas posteriores.
                   </p>

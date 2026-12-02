@@ -39,6 +39,9 @@ export type AiAgentSettings = {
   autoTrainingEnabled: boolean;
   trainingRequiresApproval: boolean;
   autoTrainingInstructions: string;
+  conversationAnalysisEnabled: boolean;
+  crmActionsEnabled: boolean;
+  conversationAnalysisInstructions: string;
 };
 
 export const DEFAULT_AI_AGENT_SETTINGS: AiAgentSettings = {
@@ -83,6 +86,9 @@ export const DEFAULT_AI_AGENT_SETTINGS: AiAgentSettings = {
   autoTrainingEnabled: false,
   trainingRequiresApproval: true,
   autoTrainingInstructions: '',
+  conversationAnalysisEnabled: false,
+  crmActionsEnabled: false,
+  conversationAnalysisInstructions: '',
 };
 
 function text(value: unknown, max: number, fallback: string): string {
@@ -101,7 +107,7 @@ function lines(value: unknown, maxItems: number, maxLength: number): string[] {
   ].slice(0, maxItems);
 }
 
-export function normalizeAiAgentSettings(value: unknown): AiAgentSettings {
+export function normalizeAiAgentSettings(value: unknown, legacyCrmEnabled = false): AiAgentSettings {
   const source =
     value && typeof value === 'object' && !Array.isArray(value)
       ? (value as Record<string, unknown>)
@@ -161,6 +167,9 @@ export function normalizeAiAgentSettings(value: unknown): AiAgentSettings {
     autoTrainingEnabled: source.autoTrainingEnabled === true,
     trainingRequiresApproval: source.trainingRequiresApproval !== false,
     autoTrainingInstructions: text(source.autoTrainingInstructions, 4000, ''),
+    conversationAnalysisEnabled: source.conversationAnalysisEnabled === true,
+    crmActionsEnabled: typeof source.crmActionsEnabled === 'boolean' ? source.crmActionsEnabled : legacyCrmEnabled,
+    conversationAnalysisInstructions: text(source.conversationAnalysisInstructions, 4000, ''),
   };
 }
 

@@ -144,7 +144,7 @@ export function AiConfig({
       const profile = data.configured ? data : data.agent;
       if (profile) {
         setSystemPrompt(profile.system_prompt ?? '');
-        setAgentSettings(normalizeAiAgentSettings(profile.agent_settings ?? profile.settings));
+        setAgentSettings(normalizeAiAgentSettings(profile.agent_settings ?? profile.settings, profile.is_active === true));
         setIsActive(profile.is_active === true);
         setAutoReplyEnabled(profile.auto_reply_enabled === true);
         setMaxPerConversation(profile.auto_reply_max_per_conversation ?? 3);
@@ -503,6 +503,12 @@ export function AiConfig({
             </div>}
 
             {section === 'agents' && <>
+            <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />Inteligência do CRM</p><p className="mt-1 text-xs text-muted-foreground">Use a chave da conta para analisar o histórico e executar as regras que você configurou, sem precisar ligar as respostas automáticas.</p></div>
+              <div className="flex items-start justify-between gap-4"><div><Label htmlFor="ai-conversation-analysis">Analisar conversas dos leads</Label><p className="mt-1 text-xs text-muted-foreground">Atualiza a temperatura, resume a conversa, avalia a oportunidade e sugere o próximo passo. Funciona também durante o atendimento humano.</p></div><Switch id="ai-conversation-analysis" checked={agentSettings.conversationAnalysisEnabled} onCheckedChange={(value) => setAgentSettings((s) => ({ ...s, conversationAnalysisEnabled: value }))} disabled={disabled} /></div>
+              <div className="flex items-start justify-between gap-4"><div><Label htmlFor="ai-crm-actions">Executar ações configuradas no CRM</Label><p className="mt-1 text-xs text-muted-foreground">Avalia as condições das etapas e os gatilhos deste agente para mover cards, adicionar etiquetas e atribuir responsáveis. Movimentações automáticas respeitam conversas pausadas ou assumidas por uma pessoa.</p></div><Switch id="ai-crm-actions" checked={agentSettings.crmActionsEnabled} onCheckedChange={(value) => setAgentSettings((s) => ({ ...s, crmActionsEnabled: value }))} disabled={disabled} /></div>
+              {agentSettings.conversationAnalysisEnabled && <div className="space-y-2"><Label htmlFor="ai-analysis-instructions">Critérios de qualificação</Label><Textarea id="ai-analysis-instructions" rows={3} maxLength={4000} value={agentSettings.conversationAnalysisInstructions} onChange={(event) => setAgentSettings((s) => ({ ...s, conversationAnalysisInstructions: event.target.value }))} disabled={disabled} placeholder="Ex.: considere quente quando o lead pedir uma visita ou demonstrar intenção de comprar. Registre objeções, prazo e próximo passo." /><p className="text-xs text-muted-foreground">As análises aparecem na ficha do contato. Novas mensagens entram na fila automaticamente; o histórico anterior pode ser analisado pelo botão Analisar agora.</p></div>}
+            </div>
             <div className="space-y-2">
               <Label htmlFor="ai-agent-name">Nome do agente</Label>
               <Input

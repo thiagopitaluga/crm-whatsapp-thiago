@@ -5,6 +5,7 @@ import { resumePendingExecution } from '@/lib/automations/engine';
 import type { AutomationContext } from '@/lib/automations/engine';
 import { drainStageJobs } from '@/lib/pipelines/stage-runner';
 import { GET as drainInstagramJobs } from '@/app/api/instagram/cron/route';
+import { processConversationAnalysisJobs } from '@/lib/ai/conversation-analysis';
 export const maxDuration = 300;
 
 /**
@@ -42,6 +43,9 @@ export async function GET(request: Request) {
     if (!instagram.ok) console.error('[cron] Instagram job processing failed', instagram.status);
   }
   const stageProcessed = await drainStageJobs();
+  let conversationAnalysis = { processed: 0, failed: 0, skipped: 0 };
+  try { conversationAnalysis = await processConversationAnalysisJobs(admin, 2); }
+  catch (error) { console.error('[cron] conversation analysis failed:', error); }
   const { data: due, error } = await admin
     .from('automation_pending_executions')
     .select('*')
@@ -53,7 +57,7 @@ export async function GET(request: Request) {
   if (error)
     return NextResponse.json({ error: error.message }, { status: 500 });
   if (!due || due.length === 0)
-    return NextResponse.json({ processed: 0, stageProcessed });
+    return NextResponse.json({ processed: 0, stageProcessed, conversationAnalysis });
 
   let processed = 0;
   for (const row of due) {
@@ -83,5 +87,5 @@ export async function GET(request: Request) {
     processed++;
   }
 
-  return NextResponse.json({ processed, stageProcessed });
+  return NextResponse.json({ processed, stageProcessed, conversationAnalysis });
 }

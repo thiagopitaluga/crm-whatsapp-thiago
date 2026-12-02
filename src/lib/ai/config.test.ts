@@ -8,12 +8,17 @@ vi.mock('@/lib/whatsapp/encryption', () => ({
 
 import { loadAiConfig } from './config'
 
-function dbReturning(row: Record<string, unknown> | null): SupabaseClient {
+function dbReturning(row: Record<string, unknown> | null, profiles: Record<string, unknown>[] = []): SupabaseClient {
   const chain = {
-    from: () => chain,
+    from: (table: string) => table === 'ai_agents' ? agents : chain,
     select: () => chain,
     eq: () => chain,
     maybeSingle: () => Promise.resolve({ data: row, error: null }),
+  }
+  const agents = {
+    select: () => agents,
+    eq: () => agents,
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: profiles, error: null }).then(resolve),
   }
   return chain as unknown as SupabaseClient
 }
@@ -47,5 +52,30 @@ describe('loadAiConfig requireActive', () => {
     expect(
       await loadAiConfig(dbReturning(null), 'acct', { requireActive: false }),
     ).toBeNull()
+  })
+
+  it('uses an exact channel match ahead of a default and a family match', async () => {
+    const profiles = [
+      { id: 'default', is_default: true, is_active: true, channel_keys: ['whatsapp_evolution'], settings: {} },
+      { id: 'exact', is_active: true, channel_keys: ['whatsapp_evolution:123'], settings: {} },
+    ];
+    expect((await loadAiConfig(dbReturning(ROW, profiles), 'acct', { channel: 'whatsapp_evolution:123' }))?.agentId).toBe('exact');
+    expect((await loadAiConfig(dbReturning(ROW, profiles), 'acct', { channel: 'whatsapp_evolution:456' }))?.agentId).toBe('default');
+  })
+
+  it('loads an explicitly selected non-default agent', async () => {
+    const config = await loadAiConfig(dbReturning(ROW, [{ id: 'selected', is_default: false, is_active: true, settings: {} }]), 'acct', { agentId: 'selected' });
+    expect(config?.agentId).toBe('selected');
+  })
+
+  it('does not fall back when an explicitly selected agent is missing', async () => {
+    expect(await loadAiConfig(dbReturning({ ...ROW, is_active: true }), 'acct', { agentId: 'missing' })).toBeNull();
+  })
+
+  it('allows CRM actions with customer replies disabled, only on authorized channels', async () => {
+    const row = { ...ROW, agent_settings: { crmActionsEnabled: true, enabledChannels: ['whatsapp_evolution'] } };
+    expect(await loadAiConfig(dbReturning(row), 'acct', { purpose: 'crm', channel: 'whatsapp_evolution:123' })).not.toBeNull();
+    expect(await loadAiConfig(dbReturning(row), 'acct', { purpose: 'crm', channel: 'whatsapp_cloud' })).toBeNull();
+    expect(await loadAiConfig(dbReturning({ ...row, agent_settings: { crmActionsEnabled: false } }), 'acct', { purpose: 'crm' })).toBeNull();
   })
 })

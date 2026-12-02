@@ -118,6 +118,7 @@ export async function dispatchInboundToAiReply(
       conversationId,
       channel,
       eventType: 'new_message',
+      replyOnly: true,
       message: latestInbound,
       config,
     });

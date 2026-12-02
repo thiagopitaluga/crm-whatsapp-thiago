@@ -23,6 +23,7 @@ import { meetingCalendarFile } from '@/lib/calendar/meeting-file';
 import { CalendarEventForm } from '@/components/tasks/calendar-event-form';
 import { EditableValue, type ExtendedContact } from './contact-data-panel';
 import { ContactSidebarSections } from './contact-sidebar-sections';
+import { ContactAiAnalysis } from './contact-ai-analysis';
 import type {
   ContactNote,
   Tag,
@@ -240,6 +241,7 @@ export function ContactOverview({
   };
   return (
     <div className="space-y-5 p-3">
+      {conversation && <ContactAiAnalysis key={conversation.id} conversationId={conversation.id} externalRefresh={externalRefresh} onUpdated={onUpdated} />}
       {loading && (
         <p className="text-muted-foreground text-xs">Carregando informações…</p>
       )}

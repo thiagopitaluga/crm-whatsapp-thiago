@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import type { AiConfig } from './types';
-import { normalizeAiAgentSettings } from './agent-settings';
+import { aiChannelsOverlap, normalizeAiAgentSettings } from './agent-settings';
 
 interface AiConfigRow {
   provider: 'openai' | 'anthropic';
@@ -33,7 +33,7 @@ const CONFIG_COLUMNS =
 export async function loadAiConfig(
   db: SupabaseClient,
   accountId: string,
-  opts: { requireActive?: boolean; channel?: string; agentId?: string } = {}
+  opts: { requireActive?: boolean; channel?: string; agentId?: string; purpose?: 'crm' } = {}
 ): Promise<AiConfig | null> {
   const { requireActive = true } = opts;
   const { data, error } = await db
@@ -52,12 +52,12 @@ export async function loadAiConfig(
     .select('id, name, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, settings, channel_keys, is_default')
     .eq('account_id', accountId);
   if (opts.agentId) agentQuery = agentQuery.eq('id', opts.agentId);
-  else if (opts.channel) agentQuery = agentQuery.contains('channel_keys', [opts.channel]);
-  else agentQuery = agentQuery.eq('is_default', true);
+  else if (!opts.channel) agentQuery = agentQuery.eq('is_default', true);
   const { data: agentProfiles, error: agentError } = await agentQuery;
   if (agentError) throw agentError;
+  if (opts.agentId && !agentProfiles?.length) return null;
   const channelFamily = opts.channel?.split(':', 1)[0];
-  const selectedAgent = (agentProfiles ?? []).find((profile) =>
+  const selectedAgent = (opts.agentId ? agentProfiles?.[0] : undefined) ?? (agentProfiles ?? []).find((profile) =>
     (profile.channel_keys ?? []).includes(opts.channel ?? '')
   ) ?? (agentProfiles ?? []).find((profile) =>
     Boolean(channelFamily && (profile.channel_keys ?? []).includes(channelFamily))
@@ -69,7 +69,9 @@ export async function loadAiConfig(
     : row.is_active;
   // The Playground passes requireActive:false so an admin can test the
   // agent before flipping the master switch on.
-  if (requireActive && !isActive) return null;
+  const settings = agentProfile?.settings ?? row.agent_settings;
+  const agentSettings = normalizeAiAgentSettings(settings, isActive);
+  if (opts.purpose === 'crm' ? !agentSettings.crmActionsEnabled : requireActive && !isActive) return null;
   // Defensive: the column is NOT NULL, but a partial write / manual DB
   // edit could leave it empty. Treat a missing key as "not configured"
   // rather than letting decrypt() throw on null.
@@ -92,12 +94,11 @@ export async function loadAiConfig(
     }
   }
 
-  const settings = agentProfile?.settings ?? row.agent_settings;
   const channelKeys = agentProfile?.channel_keys;
-  const agentSettings = normalizeAiAgentSettings(settings);
   if (Array.isArray(channelKeys)) {
     agentSettings.enabledChannels = channelKeys.filter((v): v is string => typeof v === 'string');
   }
+  if (opts.purpose === 'crm' && opts.channel && !agentSettings.enabledChannels.some((key) => aiChannelsOverlap(key, opts.channel!))) return null;
   return {
     agentId: typeof agentProfile?.id === 'string' ? agentProfile.id : undefined,
     agentName: typeof agentProfile?.name === 'string' ? agentProfile.name : agentSettings.name,
