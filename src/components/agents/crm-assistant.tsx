@@ -355,34 +355,8 @@ function AssistantWorkspace({ accountName }: { accountName: string }) {
     }
   }
 
-  const metrics = [
-    {
-      key: 'open_deals',
-      label: 'Negócios abertos',
-      icon: Target,
-      color: 'text-primary',
-    },
-    {
-      key: 'hot_leads',
-      label: 'Leads com 70+ pontos',
-      icon: TrendingUp,
-      color: 'text-emerald-500',
-    },
-    {
-      key: 'needs_reply',
-      label: 'Aguardando resposta',
-      icon: MessageCircle,
-      color: 'text-amber-500',
-    },
-    {
-      key: 'overdue_tasks',
-      label: 'Tarefas atrasadas',
-      icon: Clock3,
-      color: 'text-rose-500',
-    },
-  ] as const;
   return (
-    <div className="mx-auto flex h-[calc(100dvh-5.5rem)] min-h-[480px] max-w-7xl flex-col gap-4 lg:h-[calc(100dvh-6.5rem)]">
+    <div className="flex h-[calc(100dvh-5.5rem)] min-h-0 w-full flex-col gap-3 sm:h-[calc(100dvh-6.5rem)]">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-2xl">
@@ -404,31 +378,6 @@ function AssistantWorkspace({ accountName }: { accountName: string }) {
           Configurar IA
           <ArrowUpRight className="size-3.5" />
         </Link>
-      </div>
-      <div className="grid shrink-0 grid-cols-2 gap-2 xl:grid-cols-4">
-        {metrics.map(({ key, label, icon: Icon, color }) => (
-          <div
-            key={key}
-            className="bg-card border-border flex items-center gap-3 rounded-2xl border px-3 py-3 sm:px-4"
-          >
-            <div
-              className={cn(
-                'bg-muted/70 flex size-9 shrink-0 items-center justify-center rounded-xl',
-                color
-              )}
-            >
-              <Icon className="size-4" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-[11px] sm:text-xs">
-                {label}
-              </p>
-              <p className="text-xl font-semibold tabular-nums">
-                {overview ? overview.summary[key].toLocaleString('pt-BR') : '—'}
-              </p>
-            </div>
-          </div>
-        ))}
       </div>
       <div className="bg-card border-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-sm">
         <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b p-3">
@@ -557,7 +506,7 @@ function AssistantWorkspace({ accountName }: { accountName: string }) {
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl space-y-6">
+            <div className="mx-auto max-w-5xl space-y-6">
               {messages.map((message) => (
                 <article
                   key={message.id}
