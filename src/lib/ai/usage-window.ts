@@ -1,10 +1,17 @@
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
 export function usageDayKey(date: Date | string, timeZone: string) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(date));
+  let formatter = dayFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    if (dayFormatters.size >= 16) dayFormatters.clear();
+    dayFormatters.set(timeZone, formatter);
+  }
+  return formatter.format(new Date(date));
 }
 export function usageWindow(days: number, timeZone: string, now = new Date()) {
   const today = usageDayKey(now, timeZone);

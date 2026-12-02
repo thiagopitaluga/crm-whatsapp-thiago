@@ -1207,12 +1207,12 @@ export default function PipelinesPage() {
     <div className="relative space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
-        <div className="order-1 flex basis-full items-center gap-3 sm:basis-auto">
+        <div className="order-1 grid min-w-0 basis-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:basis-auto">
           {/* Pipeline selector dropdown */}
           <DropdownMenu>
-            <DropdownMenuTrigger className="border-border bg-card text-foreground hover:bg-muted data-[popup-open]:bg-muted inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors sm:px-3">
+            <DropdownMenuTrigger className="border-border bg-card text-foreground hover:bg-muted data-[popup-open]:bg-muted inline-flex h-10 min-w-0 max-w-full items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors sm:px-3">
               <Filter className="text-primary h-4 w-4" />
-              <span className="font-semibold">
+              <span className="min-w-0 truncate font-semibold">
                 {selectedPipeline?.name ?? t('selectPipeline')}
               </span>
               <ChevronDown className="text-muted-foreground h-4 w-4" />
@@ -1261,10 +1261,10 @@ export default function PipelinesPage() {
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          {selectedPipeline && <PipelineAiAnalysisControl key={selectedPipeline.id} pipelineId={selectedPipeline.id} canEdit={canEditSettings} onUpdated={refreshDeals}/>}
         </div>
 
         <div className="order-3 ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-          {selectedPipeline && <PipelineAiAnalysisControl key={selectedPipeline.id} pipelineId={selectedPipeline.id} canEdit={canEditSettings} onUpdated={refreshDeals}/>}
           {selectedPipeline && (
             <Button
               type="button"

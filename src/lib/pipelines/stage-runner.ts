@@ -414,7 +414,7 @@ async function executeStageJob(job: Job): Promise<'done' | 'skipped'> {
       if (!response.ok) throw Error(`Webhook retornou ${response.status}.`);
     } else if (rule.action === 'ai_decide') {
       if (!conversation) return 'skipped';
-      const config = await loadAiConfig(db, job.account_id);
+      const config = await loadAiConfig(db, job.account_id,{automationScope:'both'});
       if (!config) throw Error('IA não configurada.');
       const response = await generateReply({
         config,
@@ -439,7 +439,7 @@ async function executeStageJob(job: Job): Promise<'done' | 'skipped'> {
       });
     } else if (rule.action === 'ai_message') {
       if (!conversation) return 'skipped';
-      const config = await loadAiConfig(db, job.account_id);
+      const config = await loadAiConfig(db, job.account_id,{automationScope:'both'});
       if (!config) throw Error('IA não configurada.');
       const response = await generateReply({
         config,

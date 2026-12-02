@@ -7,6 +7,8 @@ import {
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
 import { normalizeAiAgentSettings } from '@/lib/ai/agent-settings';
 import type { AiChannelStatus } from '@/lib/ai/chat-status';
+import { aiAutomationScopes } from '@/lib/ai/automation-scopes';
+import { supabaseAdmin } from '@/lib/ai/admin-client';
 
 export async function GET() {
   try {
@@ -15,7 +17,7 @@ export async function GET() {
       supabase
         .from('ai_configs')
         .select(
-          'api_key,is_active,auto_reply_enabled,auto_reply_max_per_conversation,agent_settings,automation_paused'
+          'api_key,is_active,auto_reply_enabled,auto_reply_max_per_conversation,agent_settings,automation_paused,chat_paused,crm_paused'
         )
         .eq('account_id', accountId)
         .maybeSingle(),
@@ -30,6 +32,7 @@ export async function GET() {
     if (agents.error) throw agents.error;
     const data = config.data;
     const configured = Boolean(data?.api_key);
+    const { chatPaused, crmPaused } = aiAutomationScopes(data);
     const profiles = agents.data?.length
       ? agents.data.map((profile) => ({
           ...profile,
@@ -50,7 +53,7 @@ export async function GET() {
       configured,
       active:
         configured &&
-        !data?.automation_paused &&
+        !chatPaused &&
         profile.is_active &&
         profile.auto_reply_enabled &&
         normalizeAiAgentSettings(profile.settings).inboundEnabled,
@@ -59,7 +62,9 @@ export async function GET() {
     return NextResponse.json({
       channels,
       configured,
-      enabled: configured && !data?.automation_paused,
+      enabled: configured && (!chatPaused || !crmPaused),
+      chat_enabled: configured && !chatPaused,
+      crm_enabled: configured && !crmPaused,
     });
   } catch (error) {
     return toErrorResponse(error);
@@ -80,6 +85,12 @@ export async function PATCH(request: Request) {
         { error: 'Informe se a IA deve ficar ligada ou desligada.' },
         { status: 400 }
       );
+    const scope = body.scope ?? 'both';
+    if (!['chat', 'crm', 'both'].includes(scope))
+      return NextResponse.json(
+        { error: 'Escolha IA no chat ou IA no CRM.' },
+        { status: 400 }
+      );
     const { data, error } = await supabase
       .from('ai_configs')
       .select('api_key')
@@ -91,12 +102,12 @@ export async function PATCH(request: Request) {
         { error: 'Configure uma chave em Agentes de IA antes de ligar a IA.' },
         { status: 409 }
       );
-    const { error: updateError } = await supabase
-      .from('ai_configs')
-      .update({ automation_paused: !body.enabled })
-      .eq('account_id', accountId);
+    const { data: updated, error: updateError } = await supabaseAdmin().rpc(
+      'set_account_ai_scope',
+      { p_account_id: accountId, p_scope: scope, p_enabled: body.enabled }
+    );
     if (updateError) throw updateError;
-    return NextResponse.json({ configured: true, enabled: body.enabled });
+    return NextResponse.json({ configured: true, ...updated });
   } catch (error) {
     return toErrorResponse(error);
   }

@@ -228,6 +228,7 @@ export async function processConversationAnalysisJobs(
         channel,
         requireActive: false,
         requireAutomation: true,
+        automationScope:'crm',
       });
       if (
         !conversation?.contact_id ||

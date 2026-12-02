@@ -30,7 +30,7 @@ export async function GET(_request: Request, { params }: Context) {
       }),
       supabase
         .from('ai_configs')
-        .select('automation_paused')
+        .select('automation_paused,crm_paused')
         .eq('account_id', accountId)
         .maybeSingle(),
     ]);
@@ -38,7 +38,7 @@ export async function GET(_request: Request, { params }: Context) {
     if (config.error) throw config.error;
     return NextResponse.json({
       ...progress.data,
-      global_paused: Boolean(config.data?.automation_paused),
+      global_paused: Boolean(config.data?.crm_paused ?? config.data?.automation_paused),
     });
   } catch (error) {
     return toErrorResponse(error);
@@ -74,7 +74,7 @@ export async function POST(request: Request, { params }: Context) {
     if (body.enabled) {
       const { data: config, error: configError } = await supabase
         .from('ai_configs')
-        .select('api_key,automation_paused')
+        .select('api_key,automation_paused,crm_paused')
         .eq('account_id', accountId)
         .maybeSingle();
       if (configError) throw configError;
@@ -86,11 +86,11 @@ export async function POST(request: Request, { params }: Context) {
           },
           { status: 400 }
         );
-      if (config.automation_paused)
+      if (config.crm_paused ?? config.automation_paused)
         return NextResponse.json(
           {
             error:
-              'A IA da conta está pausada. Ligue-a no botão ao lado do tema para iniciar.',
+            'A IA do CRM está pausada. Ative-a no controle de IA ao lado do tema para iniciar.',
           },
           { status: 409 }
         );

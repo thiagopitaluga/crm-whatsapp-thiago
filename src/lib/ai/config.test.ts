@@ -35,6 +35,22 @@ const ROW = {
 }
 
 describe('loadAiConfig requireActive', () => {
+  it('keeps CRM analysis running while chat replies are paused',async()=>{
+    const row={...ROW,is_active:true,chat_paused:true,crm_paused:false,agent_settings:{crmActionsEnabled:true,enabledChannels:['whatsapp_evolution']}};
+    expect(await loadAiConfig(dbReturning(row),'acct')).toBeNull();
+    expect(await loadAiConfig(dbReturning(row),'acct',{requireActive:false,requireAutomation:true,automationScope:'crm'})).not.toBeNull();
+    expect(await loadAiConfig(dbReturning(row),'acct',{purpose:'crm',channel:'whatsapp_evolution'})).not.toBeNull();
+    const mixed=await loadAiConfig(dbReturning(row),'acct',{requireActive:false,requireAutomation:true,automationScope:'any'});
+    expect(mixed?.isActive).toBe(false);expect(mixed?.agentSettings.crmActionsEnabled).toBe(true);
+  });
+  it('keeps chat replies running while CRM automation is paused',async()=>{
+    const row={...ROW,is_active:true,chat_paused:false,crm_paused:true,agent_settings:{crmActionsEnabled:true}};
+    expect((await loadAiConfig(dbReturning(row),'acct'))?.isActive).toBe(true);
+    expect(await loadAiConfig(dbReturning(row),'acct',{requireActive:false,requireAutomation:true,automationScope:'crm'})).toBeNull();
+    const mixed=await loadAiConfig(dbReturning(row),'acct',{requireActive:false,requireAutomation:true,automationScope:'any'});
+    expect(mixed?.agentSettings.crmActionsEnabled).toBe(false);
+    expect(await loadAiConfig(dbReturning(row),'acct',{automationScope:'both'})).toBeNull();
+  });
   it('pauses all automatic AI paths without disabling agents or manual transcription', async () => {
     const row = {...ROW, is_active: true, automation_paused: true, agent_settings: {crmActionsEnabled: true}};
     const profiles = [{id: 'active-agent', is_active: true, is_default: true, settings: {crmActionsEnabled: true}}];

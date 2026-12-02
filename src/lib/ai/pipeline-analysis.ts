@@ -106,15 +106,16 @@ export async function processPipelineAnalysis(db: SupabaseClient, limit = 6) {
           channel,
           requireActive: false,
           requireAutomation: true,
+          automationScope:'crm',
         });
         if (!config) {
           const state = await db
             .from('ai_configs')
-            .select('automation_paused')
+            .select('automation_paused,crm_paused')
             .eq('account_id', item.account_id)
             .maybeSingle();
           if (state.error) throw state.error;
-          if (state.data?.automation_paused) {
+          if (state.data?.crm_paused ?? state.data?.automation_paused) {
             await finish('pending', null, true);
             result.deferred++;
             continue;

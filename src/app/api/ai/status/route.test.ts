@@ -5,6 +5,10 @@ const h = vi.hoisted(() => ({
   updates: [] as unknown[],
   filters: [] as unknown[],
   admin: true,
+  rpc: vi.fn(),
+}));
+vi.mock('@/lib/ai/admin-client', () => ({
+  supabaseAdmin: () => ({ rpc: h.rpc }),
 }));
 vi.mock('@/lib/auth/account', () => ({
   getCurrentAccount: async () => ({ supabase: h.db, accountId: 'own-account' }),
@@ -21,6 +25,11 @@ beforeEach(() => {
   h.updates = [];
   h.filters = [];
   h.admin = true;
+  h.rpc.mockReset();
+  h.rpc.mockResolvedValue({
+    data: { chat_enabled: true, crm_enabled: false, enabled: true },
+    error: null,
+  });
   __resetRateLimitForTests();
   h.db = {
     from: (table: string) => {
@@ -93,7 +102,11 @@ describe('account-wide AI switch', () => {
           })
         ).status
       ).toBe(200);
-      expect(h.updates).toEqual([{ automation_paused: !enabled }]);
+      expect(h.rpc).toHaveBeenCalledWith('set_account_ai_scope', {
+        p_account_id: 'own-account',
+        p_scope: 'both',
+        p_enabled: enabled,
+      });
       expect(h.filters).toContainEqual(['account_id', 'own-account']);
     }
   );
@@ -101,6 +114,7 @@ describe('account-wide AI switch', () => {
     h.admin = false;
     expect((await patch({ enabled: false })).status).toBe(403);
     expect(h.updates).toHaveLength(0);
+    expect(h.rpc).not.toHaveBeenCalled();
   });
   it('requires a boolean state', async () => {
     expect((await patch({ enabled: 'false' })).status).toBe(400);
@@ -110,5 +124,32 @@ describe('account-wide AI switch', () => {
     h.row = null;
     expect((await patch({ enabled: true })).status).toBe(409);
     expect(h.updates).toHaveLength(0);
+  });
+  it.each(['chat', 'crm'])(
+    'updates only the selected scope: %s',
+    async (scope) => {
+      expect(
+        (await patch({ scope, enabled: false, account_id: 'other-account' }))
+          .status
+      ).toBe(200);
+      expect(h.rpc).toHaveBeenCalledWith('set_account_ai_scope', {
+        p_account_id: 'own-account',
+        p_scope: scope,
+        p_enabled: false,
+      });
+    }
+  );
+  it('reports chat and CRM independently in the inbox indicators', async () => {
+    Object.assign(h.row!, { chat_paused: true, crm_paused: false });
+    const data = await (await GET()).json();
+    expect(data.chat_enabled).toBe(false);
+    expect(data.crm_enabled).toBe(true);
+    expect(data.channels[0].active).toBe(false);
+  });
+  it('rejects an unsupported scope without changing controls', async () => {
+    expect((await patch({ scope: 'all-accounts', enabled: true })).status).toBe(
+      400
+    );
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import {
-  BrainCircuit,
+  Sparkles,
   Loader2,
   Pause,
   Play,
@@ -118,11 +118,7 @@ export function PipelineAiAnalysisControl({
           />
         }
       >
-        {active && remaining > 0 ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <BrainCircuit className="size-4" />
-        )}
+        <Sparkles className="size-4 shrink-0" />
         <span>Análise IA{data && data.total > 0 ? ` · ${percent}%` : ''}</span>
       </PopoverTrigger>
       <PopoverContent
@@ -148,7 +144,7 @@ export function PipelineAiAnalysisControl({
             <div className="flex items-center justify-between text-sm">
               <strong>
                 {data.global_paused
-                  ? 'IA pausada na conta'
+                  ? 'IA do CRM pausada'
                   : !data.enabled
                     ? 'Análise pausada'
                     : remaining > 0
@@ -199,7 +195,7 @@ export function PipelineAiAnalysisControl({
             ) : null}
             {data.global_paused ? (
               <p className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-2 text-xs">
-                Ligue a IA da conta no botão ao lado do tema para continuar.
+              Ative a IA do CRM no controle ao lado do tema para continuar.
               </p>
             ) : null}
             {data.enabled && remaining === 0 && data.total > 0 ? (

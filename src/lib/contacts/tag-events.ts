@@ -73,8 +73,8 @@ export async function addContactTagAndDispatch(
       .eq('account_id', input.accountId).eq('contact_id', input.contactId)
       .eq('status', 'open').order('updated_at', { ascending: false }).limit(1).maybeSingle();
     if (conversation?.ai_agent_id && conversation.channel) {
-      const config = await loadAiConfig(aiDb, input.accountId, { agentId: conversation.ai_agent_id });
-      if (config?.isActive && config.agentSettings.enabledChannels.includes(conversation.channel)) {
+      const config = await loadAiConfig(aiDb, input.accountId, { agentId: conversation.ai_agent_id,requireActive:false,requireAutomation:true,automationScope:'any' });
+      if (config && (config.isActive || config.agentSettings.crmActionsEnabled) && config.agentSettings.enabledChannels.includes(conversation.channel)) {
         await runAiAgentTriggers({
           db: aiDb,
           accountId: input.accountId,
