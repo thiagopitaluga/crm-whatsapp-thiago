@@ -2064,6 +2064,7 @@
       "saveSuccess": "Moeda padrão atualizada"
     },
     "aiConfig": {
+      "loading": "Carregando configuração da IA…",
       "title": "Configuração do agente",
       "description": "Traga sua própria chave OpenAI ou Antrópica. O wacrm liga para o provedor diretamente com sua chave – sem taxas de IA por assento e seus dados permanecem seus. Isso fornece respostas elaboradas por IA na caixa de entrada, no bot de resposta automática e no Playground.",
       "adminOnlyConfig": "Somente administradores e proprietários podem alterar a configuração do AI.",

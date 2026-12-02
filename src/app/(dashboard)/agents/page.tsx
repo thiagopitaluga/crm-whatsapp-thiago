@@ -108,7 +108,7 @@ export default function AgentsPage() {
           <p className="text-xs text-muted-foreground">Selecione um perfil para editar</p>
         </div>
         <Select value={selectedAgentId} onValueChange={(value) => setSelectedAgentId(value ?? '')}>
-          <SelectTrigger className="w-full min-w-0 flex-1 basis-48 sm:max-w-72"><SelectValue placeholder="Selecione um agente" /></SelectTrigger>
+          <SelectTrigger className="w-full min-w-0 flex-1 basis-48 sm:max-w-72"><SelectValue placeholder="Selecione um agente">{agents.find((agent) => agent.id === selectedAgentId)?.name}</SelectValue></SelectTrigger>
           <SelectContent>
             {agents.map((agent) => <SelectItem key={agent.id} value={agent.id}>{agent.name}{agent.is_default ? ' · padrão' : ''}</SelectItem>)}
           </SelectContent>

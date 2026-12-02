@@ -7,13 +7,26 @@ import type { AiAgentSettings } from './agent-settings';
 
 /**
  * Sensible default model per provider, pre-filled in the settings form.
- * Kept as editable free text in the UI — model IDs churn fast and a
- * BYO-key forker may want a cheaper/newer one — so these are only the
- * starting point, never a hard allow-list.
+ * Shared by the account model selector and agent overrides. Existing
+ * models outside this catalog remain selectable to preserve saved configs.
  */
 export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   openai: 'gpt-5.4-mini',
   anthropic: 'claude-haiku-4-5-20251001',
+};
+
+export const AI_PROVIDER_MODELS: Record<
+  AiProvider,
+  ReadonlyArray<{ value: string; label: string }>
+> = {
+  openai: [
+    { value: 'gpt-5.4-mini', label: 'GPT-5.4 mini' },
+    { value: 'gpt-5.4', label: 'GPT-5.4' },
+  ],
+  anthropic: [
+    { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
+    { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
+  ],
 };
 
 /**

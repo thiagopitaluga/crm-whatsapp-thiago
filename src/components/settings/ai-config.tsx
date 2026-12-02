@@ -36,7 +36,7 @@ import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
 import { AiTrainingReview } from '@/components/agents/ai-training-review';
 import { AiAgentTriggers } from '@/components/agents/ai-agent-triggers';
-import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
+import { AI_PROVIDER_DEFAULT_MODEL, AI_PROVIDER_MODELS } from '@/lib/ai/defaults';
 import type { AiProvider } from '@/lib/ai/types';
 import {
   DEFAULT_AI_AGENT_SETTINGS,
@@ -214,16 +214,11 @@ export function AiConfig({
     finally { setChannelBusy(false); }
   };
 
-  // Swap the model default when the provider changes, unless the user
-  // typed a custom model.
+  // A provider change must also select a compatible model.
   const handleProviderChange = (next: AiProvider) => {
     setProvider(next);
     setAgentSettings((settings) => ({ ...settings, responseModel: '' }));
-    const isDefaultModel =
-      model === AI_PROVIDER_DEFAULT_MODEL.openai ||
-      model === AI_PROVIDER_DEFAULT_MODEL.anthropic ||
-      model.trim() === '';
-    if (isDefaultModel) setModel(AI_PROVIDER_DEFAULT_MODEL[next]);
+    setModel(AI_PROVIDER_DEFAULT_MODEL[next]);
   };
 
   const keyPayload = () => (keyEdited ? apiKey.trim() : undefined);
@@ -333,9 +328,7 @@ export function AiConfig({
   if (loading || profileLoading) {
     return (
       <div className="text-muted-foreground flex items-center justify-center py-16">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loadFailed')}{' '}
-        {/* Re-using label or a global one, wait, loading is better. Let's use useTranslations from overview or just hardcode Loading... actually I should add loading to aiConfig */}
-        {/* Wait, I didn't add loading to aiConfig. I'll just use loading. */}
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loading')}
       </div>
     );
   }
@@ -371,7 +364,7 @@ export function AiConfig({
                   disabled={disabled}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue>{PROVIDER_LABEL[provider]}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="openai">
@@ -386,13 +379,22 @@ export function AiConfig({
 
               <div className="space-y-2">
                 <Label htmlFor="ai-model">{t('model')}</Label>
-                <Input
+                <select
                   id="ai-model"
+                  className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full min-w-0 rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  placeholder={AI_PROVIDER_DEFAULT_MODEL[provider]}
                   disabled={disabled}
-                />
+                >
+                  {model && !AI_PROVIDER_MODELS[provider].some((option) => option.value === model) && (
+                    <option value={model}>{model}</option>
+                  )}
+                  {AI_PROVIDER_MODELS[provider].map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
