@@ -323,24 +323,24 @@ function AgentsWorkspace() {
           if (value === 'configuration') setVisitedConfig(true);
         }}
       >
-        <TabsList className="bg-muted/70 h-auto w-full flex-wrap justify-start gap-1 rounded-xl p-1 group-data-horizontal/tabs:h-auto">
+        <TabsList className="bg-muted/70 grid h-auto w-full grid-cols-3 gap-1 rounded-xl p-1 group-data-horizontal/tabs:h-auto sm:flex sm:flex-wrap sm:justify-start">
           {[
             { id: 'agents', label: 'Agentes', icon: Bot },
             { id: 'configuration', label: 'Configuração', icon: Settings2 },
             { id: 'test', label: 'Testar agente', icon: MessageCircle },
             {
               id: 'suggestions',
-              label: 'Sugestões para o CRM',
+              label: 'Sugestões',
               icon: Lightbulb,
             },
             ...(canEdit
-              ? [{ id: 'usage', label: 'Consumo e créditos', icon: BarChart3 }]
+              ? [{ id: 'usage', label: 'Consumo', icon: BarChart3 }]
               : []),
           ].map(({ id, label, icon: Icon }) => (
             <TabsTrigger
               key={id}
               value={id}
-              className="min-h-10 flex-none px-3 sm:px-4"
+              className="min-h-10 min-w-0 flex-none gap-1 px-1 text-[11px] sm:gap-1.5 sm:px-4 sm:text-sm"
             >
               <Icon className="size-4" />
               {label}

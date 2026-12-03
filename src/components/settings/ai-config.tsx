@@ -811,7 +811,7 @@ export function AiConfig({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              {section === 'persona' && (
+              {section === 'behavior' && (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
