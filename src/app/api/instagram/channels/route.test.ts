@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   pipeline: true,
   stage: true,
@@ -83,6 +83,7 @@ describe('Instagram lead destination', () => {
 });
 
 describe('Instagram connection availability', () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.stubEnv('INSTAGRAM_APP_ID', 'product-id');
     vi.stubEnv('INSTAGRAM_APP_SECRET', 'secret');
