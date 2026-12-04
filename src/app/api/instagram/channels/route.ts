@@ -25,10 +25,12 @@ export async function GET() {
         pipelines: pipelines.data ?? [],
         canManage: ctx.role === 'owner' || ctx.role === 'admin',
         configured: Boolean(
-          process.env.INSTAGRAM_APP_ID &&
-          process.env.INSTAGRAM_APP_SECRET &&
-          process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN &&
+          process.env.INSTAGRAM_APP_ID?.trim() &&
+          process.env.INSTAGRAM_APP_SECRET?.trim() &&
           process.env.ENCRYPTION_KEY
+        ),
+        webhookConfigured: Boolean(
+          process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN?.trim()
         ),
         automationEnabled: process.env.INSTAGRAM_AUTOMATION_ENABLED === 'true',
       },

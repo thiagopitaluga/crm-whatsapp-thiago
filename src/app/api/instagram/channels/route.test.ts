@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   writes: 0,
 }));
 vi.mock('@/lib/auth/account', () => ({
-  requireRole: async () => ({ accountId: 'tenant' }),
+  requireRole: async () => ({ accountId: 'tenant', role: 'owner' }),
   toErrorResponse: () => Response.json({ error: 'internal' }, { status: 500 }),
 }));
 vi.mock('@/lib/automations/admin-client', () => ({
@@ -15,6 +15,7 @@ vi.mock('@/lib/automations/admin-client', () => ({
       const q = {
         select: () => q,
         eq: () => q,
+        order: async () => ({ data: [], error: null }),
         update: () => {
           state.writes++;
           return q;
@@ -36,7 +37,7 @@ vi.mock('@/lib/automations/admin-client', () => ({
     },
   }),
 }));
-import { PATCH } from './route';
+import { GET, PATCH } from './route';
 const id = '11111111-1111-4111-8111-111111111111';
 const request = (body: unknown) =>
   new Request('https://crm.test/api/instagram/channels', {
@@ -78,5 +79,27 @@ describe('Instagram lead destination', () => {
     expect(
       (await PATCH(request({ id, pipelineId: null, stageId: null }))).status
     ).toBe(200);
+  });
+});
+
+describe('Instagram connection availability', () => {
+  beforeEach(() => {
+    vi.stubEnv('INSTAGRAM_APP_ID', 'product-id');
+    vi.stubEnv('INSTAGRAM_APP_SECRET', 'secret');
+    vi.stubEnv('ENCRYPTION_KEY', 'encryption-key');
+    vi.stubEnv('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', '');
+  });
+  it('allows an owner to connect before webhook verification is configured', async () => {
+    const response = await GET();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      canManage: true,
+      configured: true,
+      webhookConfigured: false,
+    });
+  });
+  it('still requires the OAuth secret', async () => {
+    vi.stubEnv('INSTAGRAM_APP_SECRET', '');
+    expect(await (await GET()).json()).toMatchObject({ configured: false });
   });
 });

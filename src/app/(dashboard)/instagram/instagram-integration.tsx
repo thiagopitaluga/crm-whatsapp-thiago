@@ -27,6 +27,7 @@ export function InstagramIntegration({
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [configured, setConfigured] = useState(false);
+  const [webhookConfigured, setWebhookConfigured] = useState(true);
   const [canManage, setCanManage] = useState(false);
   const [automationEnabled, setAutomationEnabled] = useState(false);
   useEffect(() => {
@@ -58,6 +59,7 @@ export function InstagramIntegration({
           );
           setPipelines(data.pipelines ?? []);
           setConfigured(data.configured);
+          setWebhookConfigured(data.webhookConfigured !== false);
           setCanManage(data.canManage);
           setAutomationEnabled(data.automationEnabled);
         })
@@ -164,6 +166,12 @@ export function InstagramIntegration({
           : 'aguardando configuração e validação da conexão'}
         .
       </p>
+      {configured && !webhookConfigured && (
+        <p role="status" className="text-muted-foreground text-sm">
+          Você já pode conectar o perfil. O recebimento de novas mensagens ainda
+          depende da configuração do webhook do Instagram no servidor e no Meta.
+        </p>
+      )}
       {channels.length ? (
         channels.map((channel) => (
           <div
