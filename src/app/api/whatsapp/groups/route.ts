@@ -7,6 +7,7 @@ import {
 } from '@/lib/whatsapp/qr-connector';
 
 export const runtime = 'nodejs';
+export const maxDuration = 120;
 
 type ConnectorGroup = {
   id?: unknown;
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
       if (!channel) return NextResponse.json({ error: 'Número não encontrado nesta conta.' }, { status: 404 });
       let response: Response;
       try {
-        response = await fetchQrConnector(accountId, 'groups', { signal: AbortSignal.timeout(25_000) },
+        response = await fetchQrConnector(accountId, 'groups', { signal: AbortSignal.timeout(90_000) },
           { instanceName: channel.evolution_instance_name, channelKey: channel.channel_key });
       } catch (error) {
         console.error('[groups] channel sync failed:', error);
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
     }
     let response: Response;
     try {
-      response = await fetchQrConnector(accountId, 'groups', { signal: AbortSignal.timeout(25_000) });
+      response = await fetchQrConnector(accountId, 'groups', { signal: AbortSignal.timeout(90_000) });
     } catch (error) {
       console.error('[groups] sync failed:', error);
       const { data: cached, error: cacheError } = await supabase

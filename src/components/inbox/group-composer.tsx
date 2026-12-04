@@ -1,4 +1,5 @@
 'use client';
+import { createVoiceRecorder } from '@/lib/inbox/voice-recorder';
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -74,7 +75,9 @@ export function GroupComposer({
   const [seconds, setSeconds] = useState(0);
   const pickerRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<Kind>('document');
-  const recorderRef = useRef<import('opus-recorder').default | null>(null);
+  const recorderRef = useRef<Awaited<
+    ReturnType<typeof createVoiceRecorder>
+  > | null>(null);
   const cancelledRef = useRef(false);
 
   useEffect(() => {
@@ -118,13 +121,11 @@ export function GroupComposer({
   async function startRecording() {
     if (sending || recording) return;
     try {
-      const { default: Recorder } = await import('opus-recorder');
-      const recorder = new Recorder({
-        encoderPath: '/opus/encoderWorker.min.js',
-        numberOfChannels: 1,
-        encoderApplication: 2048,
-        encoderSampleRate: 48000,
-        streamPages: false,
+      const recorder = await createVoiceRecorder(() => {
+        if (!cancelledRef.current)
+          toast.error(
+            'O microfone não captou som. Verifique o microfone selecionado e grave novamente.'
+          );
       });
       cancelledRef.current = false;
       recorder.ondataavailable = (bytes) => {

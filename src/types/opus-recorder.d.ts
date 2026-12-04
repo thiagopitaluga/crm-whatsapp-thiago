@@ -1,8 +1,9 @@
 // `opus-recorder` ships no type declarations. We use a small subset of its
 // API: construct a Recorder, start()/stop(), and receive the encoded
 // Ogg/Opus file via `ondataavailable`. See https://github.com/chris-rudmin/opus-recorder
-declare module "opus-recorder" {
+declare module 'opus-recorder' {
   interface RecorderConfig {
+    sourceNode?: MediaStreamAudioSourceNode;
     /** URL of the encoder worker (served from /public). */
     encoderPath?: string;
     /** Media track constraints, or `true` for default audio. */
@@ -25,6 +26,7 @@ declare module "opus-recorder" {
     ondataavailable: ((data: Uint8Array) => void) | null;
     start(): Promise<void>;
     stop(): Promise<void>;
+    close(): Promise<void>;
     /** Browser support probe exposed as a static on the class. */
     static isRecordingSupported(): boolean;
   }

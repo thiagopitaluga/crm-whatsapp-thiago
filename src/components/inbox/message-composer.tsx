@@ -1,4 +1,5 @@
 'use client';
+import { createVoiceRecorder } from '@/lib/inbox/voice-recorder';
 
 import { useState, useRef, useCallback, useEffect, KeyboardEvent } from 'react';
 import {
@@ -132,7 +133,6 @@ function formatDuration(seconds: number): string {
 /** Worker that encodes mic input to Ogg/Opus entirely in the browser
  *  (vendored from opus-recorder into /public). Recording client-side in a
  *  Meta-accepted format means no server ffmpeg / transcode step. */
-const OPUS_ENCODER_PATH = '/opus/encoderWorker.min.js';
 
 export function MessageComposer({
   externalDelivery = true,
@@ -185,7 +185,9 @@ export function MessageComposer({
   // (opus-recorder) so there's no server-side transcode.
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
-  const recorderRef = useRef<import('opus-recorder').default | null>(null);
+  const recorderRef = useRef<Awaited<
+    ReturnType<typeof createVoiceRecorder>
+  > | null>(null);
   const cancelledRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -502,13 +504,11 @@ export function MessageComposer({
     try {
       // Lazy-load the encoder (≈400 KB worker) only when the user records,
       // keeping it out of the main bundle.
-      const { default: Recorder } = await import('opus-recorder');
-      const recorder = new Recorder({
-        encoderPath: OPUS_ENCODER_PATH,
-        numberOfChannels: 1,
-        encoderApplication: 2048, // VOIP — tuned for speech
-        encoderSampleRate: 48000,
-        streamPages: false, // one callback with the complete file on stop
+      const recorder = await createVoiceRecorder(() => {
+        if (!cancelledRef.current)
+          toast.error(
+            'O microfone não captou som. Verifique o microfone selecionado e grave novamente.'
+          );
       });
       cancelledRef.current = false;
       recorder.ondataavailable = (bytes) => {
