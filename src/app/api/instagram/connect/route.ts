@@ -22,6 +22,11 @@ const options = {
 };
 
 export async function GET(request: NextRequest) {
+  // Standalone Next.js may expose the container bind address in request.url.
+  // Keep OAuth callbacks and all return redirects on the configured public site.
+  const origin = new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://organizap.tpxdigital.com'
+  ).origin;
   const callback = request.nextUrl.searchParams.has('state');
   const returnTo = callback
     ? request.cookies.get(returnCookieName)?.value
@@ -34,7 +39,7 @@ export async function GET(request: NextRequest) {
           (returnPath.includes('?') ? '&' : '?') +
           'connection=' +
           status,
-        request.url
+        origin
       ),
       303
     );
@@ -49,14 +54,13 @@ export async function GET(request: NextRequest) {
     const ctx = await requireRole('admin');
     const appId = process.env.INSTAGRAM_APP_ID?.trim();
     const secret = process.env.INSTAGRAM_APP_SECRET?.trim();
-    const origin =
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://organizap.tpxdigital.com';
     const redirect = new URL('/api/instagram/connect', origin).toString();
     if (
       !appId ||
       !secret ||
       !process.env.ENCRYPTION_KEY ||
-      new URL(origin).origin !== request.nextUrl.origin
+      new URL(origin).host !==
+        (request.headers.get('host') || request.nextUrl.host)
     )
       return back('not-configured');
     const db = supabaseAdmin();
