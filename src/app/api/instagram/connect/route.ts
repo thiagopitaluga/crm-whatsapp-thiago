@@ -184,6 +184,7 @@ export async function GET(request: NextRequest) {
       username: profile.username || 'Instagram',
       access_token_encrypted: encrypt(authorization.accessToken),
       token_expires_at: authorization.expiresAt,
+      is_connected: true,
       updated_at: new Date().toISOString(),
     };
     stage = 'save';

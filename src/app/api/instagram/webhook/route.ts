@@ -80,6 +80,7 @@ export async function POST(request: Request) {
       .from('instagram_channels')
       .select('id,account_id')
       .eq('instagram_id', entry.id)
+      .eq('is_connected', true)
       .maybeSingle();
     if (channelError)
       return new Response('Erro ao consultar canal', { status: 500 });

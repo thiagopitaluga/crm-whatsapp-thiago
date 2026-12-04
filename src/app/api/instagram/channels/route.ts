@@ -8,7 +8,7 @@ export async function GET() {
     const { data, error } = await supabaseAdmin()
       .from('instagram_channels')
       .select(
-        'id,instagram_id,username,token_expires_at,created_at,lead_pipeline_id,lead_stage_id'
+        'id,instagram_id,username,token_expires_at,created_at,lead_pipeline_id,lead_stage_id,is_connected'
       )
       .eq('account_id', ctx.accountId)
       .order('created_at');
@@ -97,6 +97,38 @@ export async function PATCH(request: Request) {
         { status: 404 }
       );
     return NextResponse.json({ saved: true });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const ctx = await requireRole('admin');
+    if (request.headers.get('origin') !== new URL(request.url).origin)
+      return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
+    const body = await request.json();
+    if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id))
+      return NextResponse.json({ error: 'Perfil inválido.' }, { status: 400 });
+    const result = await supabaseAdmin()
+      .from('instagram_channels')
+      .update({
+        is_connected: false,
+        access_token_encrypted: '',
+        token_expires_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', body.id)
+      .eq('account_id', ctx.accountId)
+      .select('id')
+      .maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data)
+      return NextResponse.json(
+        { error: 'Perfil não encontrado.' },
+        { status: 404 }
+      );
+    return NextResponse.json({ disconnected: true });
   } catch (error) {
     return toErrorResponse(error);
   }

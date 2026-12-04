@@ -34,7 +34,8 @@ export async function GET(request: Request) {
       db
         .from('instagram_channels')
         .select('id', { count: 'exact', head: true })
-        .eq('account_id', ctx.accountId),
+        .eq('account_id', ctx.accountId)
+        .eq('is_connected', true),
       db
         .from('instagram_conversations')
         .select('id', { count: 'exact', head: true })

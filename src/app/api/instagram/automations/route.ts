@@ -193,6 +193,7 @@ async function write(request: Request, create: boolean) {
         .select('id')
         .eq('account_id', ctx.accountId)
         .eq('id', values.channel_id)
+        .eq('is_connected', true)
         .maybeSingle();
       if (q.error) throw q.error;
       if (!q.data)

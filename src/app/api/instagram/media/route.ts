@@ -18,6 +18,7 @@ export async function GET(request: Request) {
       .select('access_token_encrypted')
       .eq('id', id)
       .eq('account_id', ctx.accountId)
+      .eq('is_connected', true)
       .maybeSingle();
     if (channel.error) throw channel.error;
     if (!channel.data)

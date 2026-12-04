@@ -8,6 +8,7 @@ type Channel = {
   token_expires_at: string | null;
   lead_pipeline_id: string | null;
   lead_stage_id: string | null;
+  is_connected: boolean;
 };
 export function InstagramIntegration({
   returnTo = 'instagram',
@@ -139,6 +140,43 @@ export function InstagramIntegration({
       setSaving('');
     }
   }
+  async function disconnect(channel: Channel) {
+    if (
+      !window.confirm(
+        `Desconectar @${channel.username} do Organizap? O acesso será revogado, mas as conversas e o histórico continuarão salvos.`
+      )
+    )
+      return;
+    setSaving(channel.id);
+    setError('');
+    setStatus('');
+    try {
+      const response = await fetch('/api/instagram/channels', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: channel.id }),
+      });
+      const data = await response.json();
+      if (!response.ok)
+        throw new Error(data.error || 'Não foi possível desconectar.');
+      setChannels((items) =>
+        items.map((item) =>
+          item.id === channel.id ? { ...item, is_connected: false } : item
+        )
+      );
+      dirty.current.delete(channel.id);
+      updates.current?.postMessage('changed');
+      setStatus(
+        `@${channel.username} desconectado. O histórico foi preservado.`
+      );
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : 'Falha ao desconectar o perfil.'
+      );
+    } finally {
+      setSaving('');
+    }
+  }
   return (
     <section className="border-border bg-card space-y-4 rounded-xl border p-5">
       <div>
@@ -183,8 +221,13 @@ export function InstagramIntegration({
             className="border-border rounded-lg border p-3 text-sm"
           >
             <strong>@{channel.username}</strong>
+            <span
+              className={`ml-2 rounded-full px-2 py-0.5 text-xs ${channel.is_connected ? 'bg-emerald-500/10 text-emerald-500' : 'bg-muted text-muted-foreground'}`}
+            >
+              {channel.is_connected ? 'Conectado' : 'Desconectado'}
+            </span>
             <p className="text-muted-foreground">ID {channel.instagram_id}</p>
-            {channel.token_expires_at && (
+            {channel.is_connected && channel.token_expires_at && (
               <p className="text-muted-foreground">
                 Autorização válida até{' '}
                 {new Date(channel.token_expires_at).toLocaleDateString('pt-BR')}
@@ -201,7 +244,7 @@ export function InstagramIntegration({
                   <span>Funil</span>
                   <select
                     aria-label={'Funil de @' + channel.username}
-                    disabled={!canManage || !!saving}
+                    disabled={!canManage || !channel.is_connected || !!saving}
                     value={channel.lead_pipeline_id ?? ''}
                     className="bg-background w-full rounded-lg border p-2"
                     onChange={(e) => {
@@ -232,7 +275,10 @@ export function InstagramIntegration({
                   <select
                     aria-label={'Etapa de @' + channel.username}
                     disabled={
-                      !canManage || !channel.lead_pipeline_id || !!saving
+                      !canManage ||
+                      !channel.is_connected ||
+                      !channel.lead_pipeline_id ||
+                      !!saving
                     }
                     value={channel.lead_stage_id ?? ''}
                     className="bg-background w-full rounded-lg border p-2"
@@ -262,7 +308,7 @@ export function InstagramIntegration({
                   </select>
                 </label>
               </div>
-              {canManage && (
+              {canManage && channel.is_connected && (
                 <button
                   disabled={
                     !!saving ||
@@ -275,6 +321,29 @@ export function InstagramIntegration({
                     ? 'Salvando…'
                     : 'Salvar destino dos leads'}
                 </button>
+              )}
+              {canManage && (
+                <div className="flex flex-wrap gap-2">
+                  {channel.is_connected ? (
+                    <button
+                      type="button"
+                      disabled={!!saving}
+                      onClick={() => void disconnect(channel)}
+                      className="border-destructive/40 text-destructive rounded-lg border px-4 py-2 text-sm disabled:opacity-50"
+                    >
+                      {saving === channel.id
+                        ? 'Desconectando…'
+                        : 'Desconectar perfil'}
+                    </button>
+                  ) : (
+                    <a
+                      className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm"
+                      href={'/api/instagram/connect?from=' + returnTo}
+                    >
+                      Reconectar perfil
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           </div>

@@ -61,6 +61,7 @@ export async function runInstagramJob(
       .select('instagram_id,access_token_encrypted,token_expires_at')
       .eq('id', job.channel_id)
       .eq('account_id', job.account_id)
+      .eq('is_connected', true)
       .maybeSingle();
     if (
       rule.error ||

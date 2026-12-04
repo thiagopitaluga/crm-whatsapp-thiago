@@ -52,7 +52,8 @@ export async function readInstagramChannels(
   const { data, error } = await db
     .from('instagram_channels')
     .select('id,account_id,instagram_id,username,access_token_encrypted')
-    .eq('account_id', accountId);
+    .eq('account_id', accountId)
+    .eq('is_connected', true);
   if (error) throw error;
   return (data ?? []) as InstagramChannel[];
 }
