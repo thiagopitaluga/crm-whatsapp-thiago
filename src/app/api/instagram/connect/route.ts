@@ -159,11 +159,9 @@ export async function GET(request: NextRequest) {
       .select('account_id')
       .eq('instagram_id', profile.user_id)
       .maybeSingle();
-    if (
-      existing.error ||
-      (existing.data && existing.data.account_id !== ctx.accountId)
-    )
-      throw new Error('Perfil já vinculado.');
+    if (existing.error) throw existing.error;
+    if (existing.data && existing.data.account_id !== ctx.accountId)
+      return back('already-linked');
     stage = 'webhook';
     const subscription = await fetch(
       `https://graph.instagram.com/v25.0/${profile.user_id}/subscribed_apps`,

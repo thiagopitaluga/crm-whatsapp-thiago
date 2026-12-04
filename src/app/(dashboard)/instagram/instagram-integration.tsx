@@ -77,6 +77,10 @@ export function InstagramIntegration({
         updates.current?.postMessage('changed');
       }
       if (result === 'cancelled') setStatus('Autorização cancelada.');
+      if (result === 'already-linked')
+        setError(
+          'Este perfil do Instagram já está conectado a outra conta organizacional do Organizap. Entre na conta original ou conecte outro perfil. A conexão existente foi preservada.'
+        );
       if (result === 'error')
         setError(
           'A conexão não foi concluída. Verifique a configuração e tente novamente.'
