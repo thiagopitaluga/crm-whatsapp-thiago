@@ -18,12 +18,19 @@ export async function exchangeInstagramToken(
   url.searchParams.set('grant_type', 'ig_exchange_token');
   url.searchParams.set('client_secret', appSecret.trim());
   url.searchParams.set('access_token', shortToken);
+  const params = new URLSearchParams({
+    grant_type: 'ig_exchange_token',
+    client_secret: appSecret.trim(),
+    access_token: shortToken,
+  });
   let response: Response;
+  let payload: unknown;
   try {
     response = await fetch(url, {
       cache: 'no-store',
       signal: AbortSignal.timeout(15000),
     });
+    payload = await response.json().catch(() => null);
   } catch (error) {
     console.warn('[instagram-token-exchange] network failure', {
       kind: error instanceof Error ? error.name : 'unknown',
@@ -31,11 +38,48 @@ export async function exchangeInstagramToken(
     // Never propagate a fetch error containing the credential-bearing URL.
     throw new Error('Não foi possível prolongar a autorização do Instagram.');
   }
-  const payload: unknown = await response.json().catch(() => null);
-  const result =
+  let result =
     payload && typeof payload === 'object'
       ? (payload as Record<string, unknown>)
       : {};
+  const firstError =
+    result.error && typeof result.error === 'object'
+      ? (result.error as Record<string, unknown>)
+      : {};
+  const firstMessage =
+    typeof firstError.message === 'string'
+      ? firstError.message
+      : typeof result.error_message === 'string'
+        ? result.error_message
+        : '';
+
+  // Meta's endpoint documentation specifies GET, but some Instagram Login
+  // responses reject that method. Retry only this explicit method error using
+  // form-encoded POST; all other provider errors keep the documented GET path.
+  if (
+    !response.ok &&
+    /unsupported request\s*[-–:]?\s*method type:\s*get/i.test(firstMessage)
+  ) {
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      payload = await response.json().catch(() => null);
+      result =
+        payload && typeof payload === 'object'
+          ? (payload as Record<string, unknown>)
+          : {};
+    } catch (error) {
+      console.warn('[instagram-token-exchange] fallback network failure', {
+        kind: error instanceof Error ? error.name : 'unknown',
+      });
+      throw new Error('Não foi possível prolongar a autorização do Instagram.');
+    }
+  }
   const entry = Array.isArray(result.data) ? result.data[0] : result;
   const expiration =
     entry && typeof entry === 'object' ? entry.expires_in : undefined;
