@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { hasValidSameOrigin } from '@/lib/security/request-origin';
 
 export async function GET() {
   try {
@@ -44,7 +45,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   try {
     const ctx = await requireRole('admin');
-    if (request.headers.get('origin') !== new URL(request.url).origin)
+    if (!hasValidSameOrigin(request))
       return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
     const body = await request.json();
     const valid = (id: unknown) =>
@@ -105,7 +106,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const ctx = await requireRole('admin');
-    if (request.headers.get('origin') !== new URL(request.url).origin)
+    if (!hasValidSameOrigin(request))
       return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
     const body = await request.json();
     if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id))
